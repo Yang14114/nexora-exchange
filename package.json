@@ -1,0 +1,14 @@
+{
+  "name": "nexora-server",
+  "version": "1.0.0",
+  "description": "NEXORA exchange backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "cors": "^2.8.5",
+    "helmet": "^8.0.0"
+  }
+}
