@@ -280,7 +280,7 @@ bot.onText(/\/start(?:\s+(\S+))?/, (msg, match) => {
     saveFile(REFERRALS_FILE, referrals);
     bot.sendMessage(referrerId, "🎉 По вашей ссылке зарегистрировался новый пользователь NEXORA.").catch(() => {});
   }
-  bot.sendMessage(msg.chat.id, "Добро пожаловать в NEXORA! 👋\\n\\nОткройте приложение через кнопку меню.");
+  bot.sendMessage(msg.chat.id, "Добро пожаловать в NEXORA! 👋\n\nОткройте приложение через кнопку меню.");
 });
 
 // Admin balance commands:
@@ -377,7 +377,7 @@ bot.on("message", async msg => {
     const replyText = msg.text.trim();
     if (replyText.length < 1 || replyText.length > 3000) return bot.sendMessage(ADMIN_CHAT_ID, "Ответ должен содержать от 1 до 3000 символов.");
     try {
-      await bot.sendMessage(supportTicket.userId, "💬 Ответ поддержки NEXORA\\n\\n" + replyText);
+      await bot.sendMessage(supportTicket.userId, "💬 Ответ поддержки NEXORA\n\n" + replyText);
       pendingSupportReplies.delete(msg.reply_to_message.message_id);
       await bot.sendMessage(ADMIN_CHAT_ID, "✅ Ответ отправлен клиенту. Тикет: " + supportTicket.id);
     } catch (error) {
@@ -695,10 +695,10 @@ app.post("/api/support", async (req, res) => {
   const clientName = [user.first_name, user.last_name].filter(Boolean).join(" ") || "Пользователь";
   try {
     const sent = await bot.sendMessage(ADMIN_CHAT_ID,
-      "🆘 Обращение в поддержку NEXORA\\nТикет: " + ticketId +
-      "\\nКлиент: " + clientName + " (ID " + user.id + ")" +
-      (user.username ? "\\n@" + user.username : "") + "\\n\\n" + message +
-      "\\n\\nОтветьте на это сообщение, чтобы написать клиенту."
+      "🆘 Обращение в поддержку NEXORA\nТикет: " + ticketId +
+      "\nКлиент: " + clientName + " (ID " + user.id + ")" +
+      (user.username ? "\n@" + user.username : "") + "\n\n" + message +
+      "\n\nОтветьте на это сообщение, чтобы написать клиенту."
     );
     pendingSupportReplies.set(sent.message_id, { userId: String(user.id), id: ticketId });
     return res.json({ success: true, ticketId });
