@@ -266,7 +266,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   }
   async function loadRates() {
     try {
-      const response = await fetch(API_URL+'/api/rates');
+      const response = await fetch(API_URL+'/api/rates',{headers:{'X-Telegram-Init-Data':getInitData()}});
       if(!response.ok) throw new Error('Не удалось получить курс');
       const data = await response.json();
       const buy=Number(data.buy), sell=Number(data.sell);
