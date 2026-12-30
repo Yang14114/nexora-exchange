@@ -271,9 +271,9 @@ function orderMessage(order) {
 }
 
 // Start bot
-bot.onText(/\/start(?:\s+(\S+))?/, msg => {
+bot.onText(/\/start(?:\s+(\S+))?/, (msg, match) => {
   const userId = String(msg.from?.id || msg.chat.id);
-  const payload = msg.match?.[1] || "";
+  const payload = match?.[1] || "";
   const referrerId = payload.startsWith("ref_") ? payload.slice(4) : "";
   if (referrerId && /^\d+$/.test(referrerId) && referrerId !== userId && !referrals.users[userId]) {
     referrals.users[userId] = { referrerId, createdAt: new Date().toISOString() };
