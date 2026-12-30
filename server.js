@@ -288,6 +288,24 @@ function mainMenuKeyboard() {
   };
 }
 
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"]/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;"
+  }[char]));
+}
+
+function notificationKeyboard() {
+  return {
+    inline_keyboard: [
+      [{ text: "🚀 Открыть NEXORA", web_app: { url: APP_URL } }],
+      [{ text: "🎧 Поддержка", url: "https://t.me/Juggaoff" }]
+    ]
+  };
+}
+
 bot.onText(/\/start(?:\s+(\S+))?/, (msg, match) => {
   const userId = String(msg.from?.id || msg.chat.id);
   const payload = match?.[1] || "";
@@ -397,9 +415,10 @@ async function adminBalanceCommand(msg, match, sign) {
 
     await bot.sendMessage(
       targetId,
-      `💰 Баланс NEXORA изменён администратором.\n` +
-      `${currency}: ${delta > 0 ? "+" : ""}${delta}\n` +
-      `Новый баланс: ${after}`
+      `<b>💰 Баланс NEXORA обновлён</b>\n\n` +
+      `${currency}: <b>${delta > 0 ? "+" : ""}${delta}</b>\n` +
+      `Текущий баланс: <b>${after} ${currency}</b>`,
+      { parse_mode: "HTML", reply_markup: notificationKeyboard() }
     ).catch(() => {});
 
   } catch (error) {
@@ -471,10 +490,15 @@ bot.on("message", async msg => {
   try {
     await bot.sendMessage(
       order.userId,
-      `💳 Реквизиты для оплаты NEXORA\n\n` +
-      `Заявка: ${order.id}\n\n` +
-      `${details}\n\n` +
-      `После перевода ожидайте подтверждения администратора.`
+      `<b>💳 Реквизиты для оплаты</b>\n` +
+      `<i>NEXORA • Заявка №${escapeHtml(order.id)}</i>\n\n` +
+      `<code>${escapeHtml(details)}</code>\n\n` +
+      `После перевода ожидайте подтверждения администратора.`,
+      {
+        parse_mode: "HTML",
+        reply_markup: notificationKeyboard(),
+        disable_web_page_preview: true
+      }
     );
 
     await bot.sendMessage(
@@ -550,24 +574,33 @@ async function setOrderStatus(order, status, adminMessageId) {
   saveOrders();
 
   try {
+    const statusEmoji = {
+      processing: "⏳",
+      completed: "✅",
+      rejected: "❌"
+    }[status] || "📋";
     let notice =
-      `📋 Обновление заявки NEXORA\n\n` +
-      `Номер: ${order.id}\n` +
-      `Новый статус: ${statusNames[status]}`;
+      `<b>${statusEmoji} Заявка NEXORA обновлена</b>\n` +
+      `<i>Номер: ${escapeHtml(order.id)}</i>\n\n` +
+      `Статус: <b>${escapeHtml(statusNames[status] || status)}</b>`;
 
-    if (status === "completed") {
+    if (status === "processing") {
+      notice += `\n\nВаша заявка принята в обработку. Мы сообщим, когда появятся новости.`;
+    } else if (status === "completed") {
       notice += order.direction === "buy"
-        ? `\n\nНачислено: ${order.result} USDT`
-        : `\n\nНачислено: ${order.result} RUB`;
-
-    } else if (
-      status === "rejected" &&
-      order.direction === "sell"
-    ) {
-      notice += `\n\nВозвращено на баланс: ${order.amount} USDT`;
+        ? `\n\n💰 Начислено на баланс: <b>${order.result} USDT</b>`
+        : `\n\n💰 Начислено на баланс: <b>${order.result} RUB</b>`;
+    } else if (status === "rejected" && order.direction === "sell") {
+      notice += `\n\n↩️ Возвращено на баланс: <b>${order.amount} USDT</b>`;
+    } else if (status === "rejected") {
+      notice += `\n\nЕсли нужна помощь, напишите в поддержку.`;
     }
 
-    await bot.sendMessage(order.userId, notice);
+    await bot.sendMessage(order.userId, notice, {
+      parse_mode: "HTML",
+      reply_markup: notificationKeyboard(),
+      disable_web_page_preview: true
+    });
 
   } catch (error) {
     console.error("Status notification error:", error.message);
@@ -869,6 +902,24 @@ app.post("/api/orders", async (req, res) => {
 
       order.adminMessageId = sent.message_id;
       saveOrders();
+
+      const directionLabel = direction === "buy" ? "Покупка USDT" : "Продажа USDT";
+      const inputCurrency = direction === "buy" ? "RUB" : "USDT";
+      const outputCurrency = direction === "buy" ? "USDT" : "RUB";
+      const createdNotice =
+        `<b>🆕 Заявка успешно создана!</b>\n` +
+        `<i>NEXORA • Спасибо, что выбрали нас</i>\n\n` +
+        `🧾 Номер: <code>${escapeHtml(order.id)}</code>\n` +
+        `🔄 Направление: <b>${directionLabel}</b>\n` +
+        `💸 Вы отдаёте: <b>${order.amount} ${inputCurrency}</b>\n` +
+        `💎 Вы получаете: <b>${order.result} ${outputCurrency}</b>\n` +
+        `📌 Статус: <b>Новая</b>\n\n` +
+        `Мы будем сообщать вам обо всех изменениях заявки здесь.`;
+      await bot.sendMessage(user.id, createdNotice, {
+        parse_mode: "HTML",
+        reply_markup: notificationKeyboard(),
+        disable_web_page_preview: true
+      }).catch(error => console.error("New order notification error:", error.message));
 
     } catch (error) {
       orders = orders.filter(
