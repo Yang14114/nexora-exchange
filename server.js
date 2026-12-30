@@ -25,6 +25,7 @@ const ORDERS_FILE = path.join(DATA_DIR, "orders.json");
 const REQUISITES_FILE = path.join(DATA_DIR, "requisites.json");
 const BALANCES_FILE = path.join(DATA_DIR, "balances.json");
 const LEDGER_FILE = path.join(DATA_DIR, "balance-ledger.json");
+const RATES_FILE = path.join(DATA_DIR, "rates.json");
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -43,6 +44,9 @@ let orders = loadData(ORDERS_FILE, []);
 let requisites = loadData(REQUISITES_FILE, {});
 let balances = loadData(BALANCES_FILE, {});
 let ledger = loadData(LEDGER_FILE, []);
+let rates = loadData(RATES_FILE, { buy: 95, sell: 86 });
+if (!Number.isFinite(Number(rates.buy)) || Number(rates.buy) <= 0) rates.buy = 95;
+if (!Number.isFinite(Number(rates.sell)) || Number(rates.sell) <= 0) rates.sell = 86;
 
 function saveFile(file, data) {
   const temp = file + ".tmp";
@@ -598,6 +602,42 @@ app.get("/api/status", (req, res) => {
   res.json({ status: "ok" });
 });
 
+// Public exchange rates; admin flag is based on signed Telegram initData.
+app.get("/api/rates", (req, res) => {
+  const user = verifyTelegramData(String(req.headers["x-telegram-init-data"] || ""));
+  res.set("Cache-Control", "no-store");
+  res.json({
+    buy: Number(rates.buy),
+    sell: Number(rates.sell),
+    isAdmin: Boolean(user && String(user.id) === String(ADMIN_CHAT_ID))
+  });
+});
+
+// Update exchange rates (admin only).
+app.post("/api/admin/rates", (req, res) => {
+  const user = getUser(req);
+  if (!user || String(user.id) !== String(ADMIN_CHAT_ID)) {
+    return res.status(403).json({ error: "Нет доступа к управлению курсом." });
+  }
+  const buy = Number(req.body.buy);
+  const sell = Number(req.body.sell);
+  if (
+    !Number.isFinite(buy) || !Number.isFinite(sell) ||
+    buy <= 0 || sell <= 0 || buy > 1000000 || sell > 1000000
+  ) {
+    return res.status(400).json({ error: "Укажите корректные значения курса." });
+  }
+  rates = {
+    buy: Number(buy.toFixed(2)),
+    sell: Number(sell.toFixed(2)),
+    updatedAt: new Date().toISOString(),
+    updatedBy: String(user.id)
+  };
+  saveFile(RATES_FILE, rates);
+  res.set("Cache-Control", "no-store");
+  res.json({ success: true, buy: rates.buy, sell: rates.sell, updatedAt: rates.updatedAt });
+});
+
 // Create order
 app.post("/api/orders", async (req, res) => {
   try {
@@ -657,7 +697,7 @@ app.post("/api/orders", async (req, res) => {
       }
     }
 
-    const rate = direction === "buy" ? 95 : 86;
+    const rate = direction === "buy" ? Number(rates.buy) : Number(rates.sell);
 
     const order = {
       id: crypto.randomUUID(),
