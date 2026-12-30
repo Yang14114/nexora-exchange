@@ -927,7 +927,8 @@ app.post("/api/crypto-pay/webhook/:secret", (req, res) => {
     return res.sendStatus(500);
   }
 });
-\n// Create order
+
+// Create order
 app.post("/api/orders", async (req, res) => {
   try {
     const user = getUser(req);
