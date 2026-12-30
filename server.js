@@ -1,4 +1,3 @@
-
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -16,9 +15,7 @@ if (!BOT_TOKEN) throw new Error("BOT_TOKEN is missing");
 if (!ADMIN_CHAT_ID) throw new Error("ADMIN_CHAT_ID is missing");
 
 app.use(helmet());
-app.use(cors({
-  origin: "https://yang14114.github.io"
-}));
+app.use(cors({ origin: "https://yang14114.github.io" }));
 app.use(express.json({ limit: "10kb" }));
 
 const bot = new TelegramBot(BOT_TOKEN, { polling: true });
@@ -26,6 +23,8 @@ const bot = new TelegramBot(BOT_TOKEN, { polling: true });
 const DATA_DIR = process.env.DATA_DIR || "./data";
 const ORDERS_FILE = path.join(DATA_DIR, "orders.json");
 const REQUISITES_FILE = path.join(DATA_DIR, "requisites.json");
+const BALANCES_FILE = path.join(DATA_DIR, "balances.json");
+const LEDGER_FILE = path.join(DATA_DIR, "balance-ledger.json");
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -42,6 +41,8 @@ function loadData(file, fallback) {
 
 let orders = loadData(ORDERS_FILE, []);
 let requisites = loadData(REQUISITES_FILE, {});
+let balances = loadData(BALANCES_FILE, {});
+let ledger = loadData(LEDGER_FILE, []);
 
 function saveFile(file, data) {
   const temp = file + ".tmp";
@@ -55,6 +56,14 @@ function saveOrders() {
 
 function saveRequisites() {
   saveFile(REQUISITES_FILE, requisites);
+}
+
+function saveBalances() {
+  saveFile(BALANCES_FILE, balances);
+}
+
+function saveLedger() {
+  saveFile(LEDGER_FILE, ledger);
 }
 
 // Telegram authorization
@@ -91,8 +100,9 @@ function verifyTelegramData(initData) {
   }
 
   const authDate = Number(params.get("auth_date"));
+  const now = Date.now() / 1000;
 
-  if (!authDate || Date.now() / 1000 - authDate > 86400) {
+  if (!authDate || authDate > now + 60 || now - authDate > 86400) {
     return null;
   }
 
@@ -111,6 +121,78 @@ function findOrder(id) {
   return orders.find(order => order.id === id);
 }
 
+function userKey(id) {
+  return String(id);
+}
+
+// Balances
+function getBalance(userId) {
+  const key = userKey(userId);
+
+  if (!balances[key]) {
+    balances[key] = { USDT: 0, RUB: 0 };
+  }
+
+  if (!Number.isFinite(Number(balances[key].USDT))) {
+    balances[key].USDT = 0;
+  }
+
+  if (!Number.isFinite(Number(balances[key].RUB))) {
+    balances[key].RUB = 0;
+  }
+
+  return balances[key];
+}
+
+function roundCurrency(currency, value) {
+  return Number(
+    Number(value).toFixed(currency === "USDT" ? 6 : 2)
+  );
+}
+
+function changeBalance(
+  userId,
+  currency,
+  delta,
+  type,
+  description,
+  orderId = null
+) {
+  if (!["USDT", "RUB"].includes(currency)) {
+    throw new Error("Invalid currency");
+  }
+
+  const balance = getBalance(userId);
+
+  const next = roundCurrency(
+    currency,
+    Number(balance[currency]) + Number(delta)
+  );
+
+  if (!Number.isFinite(next) || next < -0.0000001) {
+    throw new Error("Insufficient balance");
+  }
+
+  balance[currency] = Math.max(0, next);
+
+  ledger.push({
+    id: crypto.randomUUID(),
+    userId: userKey(userId),
+    currency,
+    change: roundCurrency(currency, delta),
+    balanceAfter: balance[currency],
+    type,
+    description,
+    orderId,
+    createdAt: new Date().toISOString()
+  });
+
+  saveBalances();
+  saveLedger();
+
+  return balance[currency];
+}
+
 const statusNames = {
   new: "Новая",
   processing: "В обработке",
@@ -122,7 +204,11 @@ const statusNames = {
 function orderKeyboard(order) {
   const buttons = [];
 
-  if (order.direction === "buy" && !order.paymentDetails) {
+  if (
+    order.direction === "buy" &&
+    !order.paymentDetails &&
+    order.status !== "rejected"
+  ) {
     buttons.push([{
       text: "💳 Отправить реквизиты",
       callback_data: `pay:${order.id}`
@@ -170,31 +256,117 @@ function orderMessage(order) {
       `Тип: ${r?.type || "—"}\n` +
       `Банк: ${r?.bank || "—"}\n` +
       `Номер счёта/карты: ${r?.account || "—"}\n` +
-      `Получатель: ${r?.recipient || "—"}`;
+      `Получатель: ${r?.recipient || "—"}\n\n` +
+      `USDT зарезервированы с баланса клиента.`;
   }
 
   return message;
 }
 
 // Start bot
-bot.onText(/\/start/, (msg) => {
+bot.onText(/\/start/, msg => {
   bot.sendMessage(
     msg.chat.id,
     "Добро пожаловать в NEXORA! 👋\n\nОткройте приложение через кнопку меню."
   );
 });
 
-// Admin replies to this message to send payment details
+// Admin balance commands:
+// /balance USER_ID
+// /credit USER_ID USDT 10
+// /debit USER_ID RUB 500
+
+bot.onText(/^\/balance(?:@\w+)?\s+(\d+)$/, async (msg, match) => {
+  if (String(msg.chat.id) !== String(ADMIN_CHAT_ID)) return;
+
+  const b = getBalance(match[1]);
+  saveBalances();
+
+  bot.sendMessage(
+    msg.chat.id,
+    `Баланс ${match[1]}:\nUSDT: ${b.USDT}\nRUB: ${b.RUB}`
+  );
+});
+
+async function adminBalanceCommand(msg, match, sign) {
+  if (String(msg.chat.id) !== String(ADMIN_CHAT_ID)) return;
+
+  const targetId = match[1];
+  const currency = match[2].toUpperCase();
+  const amount = Number(match[3]);
+
+  if (
+    !["USDT", "RUB"].includes(currency) ||
+    !Number.isFinite(amount) ||
+    amount <= 0 ||
+    amount > 100000000
+  ) {
+    return bot.sendMessage(
+      msg.chat.id,
+      "Формат: /credit USER_ID USDT 10 или /debit USER_ID RUB 500"
+    );
+  }
+
+  try {
+    const delta = roundCurrency(currency, amount) * sign;
+
+    const after = changeBalance(
+      targetId,
+      currency,
+      delta,
+      sign > 0 ? "admin_credit" : "admin_debit",
+      sign > 0
+        ? "Ручное пополнение администратором"
+        : "Ручное списание администратором"
+    );
+
+    await bot.sendMessage(
+      msg.chat.id,
+      `Готово. Пользователь ${targetId}\n` +
+      `${currency}: ${delta > 0 ? "+" : ""}${delta}\n` +
+      `Новый баланс: ${after}`
+    );
+
+    await bot.sendMessage(
+      targetId,
+      `💰 Баланс NEXORA изменён администратором.\n` +
+      `${currency}: ${delta > 0 ? "+" : ""}${delta}\n` +
+      `Новый баланс: ${after}`
+    ).catch(() => {});
+
+  } catch (error) {
+    bot.sendMessage(
+      msg.chat.id,
+      "Не удалось изменить баланс: недостаточно средств или ошибка данных."
+    );
+  }
+}
+
+bot.onText(
+  /^\/credit(?:@\w+)?\s+(\d+)\s+(USDT|RUB)\s+([0-9]+(?:\.[0-9]+)?)$/i,
+  (msg, match) => adminBalanceCommand(msg, match, 1)
+);
+
+bot.onText(
+  /^\/debit(?:@\w+)?\s+(\d+)\s+(USDT|RUB)\s+([0-9]+(?:\.[0-9]+)?)$/i,
+  (msg, match) => adminBalanceCommand(msg, match, -1)
+);
+
+// Admin replies to payment prompt
 const pendingReplies = new Map();
 
-bot.on("message", async (msg) => {
+bot.on("message", async msg => {
   if (String(msg.chat.id) !== String(ADMIN_CHAT_ID)) return;
   if (!msg.reply_to_message || !msg.text) return;
 
-  const orderId = pendingReplies.get(msg.reply_to_message.message_id);
+  const orderId = pendingReplies.get(
+    msg.reply_to_message.message_id
+  );
+
   if (!orderId) return;
 
   const order = findOrder(orderId);
+
   if (!order) {
     pendingReplies.delete(msg.reply_to_message.message_id);
     return bot.sendMessage(ADMIN_CHAT_ID, "Заявка не найдена.");
@@ -203,12 +375,16 @@ bot.on("message", async (msg) => {
   const details = msg.text.trim();
 
   if (details.length < 5 || details.length > 2000) {
-    return bot.sendMessage(ADMIN_CHAT_ID, "Проверьте реквизиты. Длина сообщения должна быть от 5 до 2000 символов.");
+    return bot.sendMessage(
+      ADMIN_CHAT_ID,
+      "Длина реквизитов должна быть от 5 до 2000 символов."
+    );
   }
 
   order.paymentDetails = details;
   order.status = "awaiting_payment";
   order.updatedAt = new Date().toISOString();
+
   saveOrders();
 
   pendingReplies.delete(msg.reply_to_message.message_id);
@@ -226,19 +402,116 @@ bot.on("message", async (msg) => {
       ADMIN_CHAT_ID,
       `✅ Реквизиты отправлены клиенту.\nЗаявка: ${order.id}`
     );
+
   } catch (error) {
     console.error("Client notification error:", error.message);
+
     await bot.sendMessage(
       ADMIN_CHAT_ID,
-      "Не удалось написать клиенту в Telegram. Проверьте, запускал ли он бота через /start."
+      "Не удалось написать клиенту. Проверьте, запускал ли он бота через /start."
     );
   }
 });
 
-// Admin buttons
-bot.on("callback_query", async (query) => {
+// Change order status and update balances
+async function setOrderStatus(order, status, adminMessageId) {
+  if (["completed", "rejected"].includes(order.status)) {
+    throw new Error("Заявка уже завершена");
+  }
+
+  if (status === "completed") {
+    if (order.direction === "buy") {
+      // Purchase: credit USDT after admin confirmation.
+      changeBalance(
+        order.userId,
+        "USDT",
+        order.result,
+        "buy_completed",
+        `Начисление за покупку по заявке ${order.id}`,
+        order.id
+      );
+
+    } else {
+      // Sale: USDT were reserved at order creation.
+      // Credit RUB after admin confirmation.
+      changeBalance(
+        order.userId,
+        "RUB",
+        order.result,
+        "sell_completed",
+        `Выплата за продажу по заявке ${order.id}`,
+        order.id
+      );
+    }
+
+    order.settledAt = new Date().toISOString();
+  }
+
+  if (
+    status === "rejected" &&
+    order.direction === "sell" &&
+    !order.refundedAt
+  ) {
+    // Return reserved USDT if sale is rejected.
+    changeBalance(
+      order.userId,
+      "USDT",
+      order.amount,
+      "sell_refund",
+      `Возврат USDT по отклонённой заявке ${order.id}`,
+      order.id
+    );
+
+    order.refundedAt = new Date().toISOString();
+  }
+
+  order.status = status;
+  order.updatedAt = new Date().toISOString();
+
+  saveOrders();
+
   try {
-    if (String(query.message?.chat.id) !== String(ADMIN_CHAT_ID)) {
+    let notice =
+      `📋 Обновление заявки NEXORA\n\n` +
+      `Номер: ${order.id}\n` +
+      `Новый статус: ${statusNames[status]}`;
+
+    if (status === "completed") {
+      notice += order.direction === "buy"
+        ? `\n\nНачислено: ${order.result} USDT`
+        : `\n\nНачислено: ${order.result} RUB`;
+
+    } else if (
+      status === "rejected" &&
+      order.direction === "sell"
+    ) {
+      notice += `\n\nВозвращено на баланс: ${order.amount} USDT`;
+    }
+
+    await bot.sendMessage(order.userId, notice);
+
+  } catch (error) {
+    console.error("Status notification error:", error.message);
+  }
+
+  if (adminMessageId) {
+    await bot.editMessageReplyMarkup(
+      orderKeyboard(order),
+      {
+        chat_id: ADMIN_CHAT_ID,
+        message_id: adminMessageId
+      }
+    ).catch(() => {});
+  }
+}
+
+// Admin buttons
+bot.on("callback_query", async query => {
+  try {
+    if (
+      String(query.message?.chat.id) !==
+      String(ADMIN_CHAT_ID)
+    ) {
       return bot.answerCallbackQuery(query.id, {
         text: "Нет доступа."
       });
@@ -247,12 +520,15 @@ bot.on("callback_query", async (query) => {
     const data = query.data || "";
 
     if (data.startsWith("pay:")) {
-      const orderId = data.slice(4);
-      const order = findOrder(orderId);
+      const order = findOrder(data.slice(4));
 
-      if (!order || order.direction !== "buy") {
+      if (
+        !order ||
+        order.direction !== "buy" ||
+        order.status === "rejected"
+      ) {
         return bot.answerCallbackQuery(query.id, {
-          text: "Заявка не найдена."
+          text: "Заявка недоступна."
         });
       }
 
@@ -264,7 +540,9 @@ bot.on("callback_query", async (query) => {
 
       const prompt = await bot.sendMessage(
         ADMIN_CHAT_ID,
-        `Введите реквизиты для клиента.\nЗаявка: ${order.id}\n\nОтветьте на это сообщение текстом с реквизитами.`
+        `Введите реквизиты для клиента.\n` +
+        `Заявка: ${order.id}\n\n` +
+        `Ответьте на это сообщение текстом с реквизитами.`
       );
 
       pendingReplies.set(prompt.message_id, order.id);
@@ -274,45 +552,23 @@ bot.on("callback_query", async (query) => {
 
     if (data.startsWith("st:")) {
       const parts = data.split(":");
-      const orderId = parts[1];
+      const order = findOrder(parts[1]);
       const status = parts[2];
 
-      if (!["processing", "completed", "rejected"].includes(status)) {
+      if (
+        !order ||
+        !["processing", "completed", "rejected"].includes(status)
+      ) {
         return bot.answerCallbackQuery(query.id, {
-          text: "Неизвестный статус."
+          text: "Заявка или статус не найдены."
         });
       }
 
-      const order = findOrder(orderId);
-
-      if (!order) {
-        return bot.answerCallbackQuery(query.id, {
-          text: "Заявка не найдена."
-        });
-      }
-
-      order.status = status;
-      order.updatedAt = new Date().toISOString();
-      saveOrders();
-
-      try {
-        await bot.sendMessage(
-          order.userId,
-          `📋 Обновление заявки NEXORA\n\n` +
-          `Номер: ${order.id}\n` +
-          `Новый статус: ${statusNames[status]}`
-        );
-      } catch (error) {
-        console.error("Status notification error:", error.message);
-      }
-
-      await bot.editMessageReplyMarkup(
-        orderKeyboard(order),
-        {
-          chat_id: ADMIN_CHAT_ID,
-          message_id: query.message.message_id
-        }
-      ).catch(() => {});
+      await setOrderStatus(
+        order,
+        status,
+        query.message.message_id
+      );
 
       return bot.answerCallbackQuery(query.id, {
         text: `Статус: ${statusNames[status]}`
@@ -320,17 +576,22 @@ bot.on("callback_query", async (query) => {
     }
 
     await bot.answerCallbackQuery(query.id);
+
   } catch (error) {
     console.error("Callback error:", error);
+
     await bot.answerCallbackQuery(query.id, {
-      text: "Ошибка обработки."
+      text: error.message || "Ошибка обработки."
     }).catch(() => {});
   }
 });
 
 // Main
 app.get("/", (req, res) => {
-  res.json({ project: "NEXORA", status: "online" });
+  res.json({
+    project: "NEXORA",
+    status: "online"
+  });
 });
 
 app.get("/api/status", (req, res) => {
@@ -356,26 +617,42 @@ app.post("/api/orders", async (req, res) => {
       !Number.isFinite(value) ||
       value <= 0
     ) {
-      return res.status(400).json({ error: "Invalid order data" });
+      return res.status(400).json({
+        error: "Invalid order data"
+      });
     }
 
     if (
       (direction === "buy" && (value < 100 || value > 10000000)) ||
       (direction === "sell" && (value < 10 || value > 100000))
     ) {
-      return res.status(400).json({ error: "Amount is out of range" });
+      return res.status(400).json({
+        error: "Amount is out of range"
+      });
     }
 
     let clientRequisites = null;
 
     if (direction === "sell") {
       const list = requisites[String(user.id)] || [];
-      clientRequisites = list.find(r => r.id === requisiteId);
+
+      clientRequisites = list.find(
+        r => r.id === requisiteId
+      );
 
       if (!clientRequisites) {
         return res.status(400).json({
           error: "requisite_required",
           message: "Сначала добавьте реквизиты."
+        });
+      }
+
+      const current = getBalance(user.id).USDT;
+
+      if (current + 0.0000001 < value) {
+        return res.status(400).json({
+          error: "insufficient_balance",
+          message: `Недостаточно USDT. Доступно: ${current} USDT.`
         });
       }
     }
@@ -390,31 +667,84 @@ app.post("/api/orders", async (req, res) => {
       direction,
       amount: value,
       rate,
+
       result: direction === "buy"
         ? Number((value / rate).toFixed(6))
         : Number((value * rate).toFixed(2)),
+
       clientRequisites,
       paymentDetails: null,
       status: "new",
       createdAt: new Date().toISOString()
     };
 
+    // Reserve USDT for sale.
     orders.push(order);
-    saveOrders();
 
-    const sent = await bot.sendMessage(
-      ADMIN_CHAT_ID,
-      orderMessage(order),
-      { reply_markup: orderKeyboard(order) }
-    );
+    try {
+      if (direction === "sell") {
+        changeBalance(
+          user.id,
+          "USDT",
+          -value,
+          "sell_reserved",
+          `Резерв USDT по заявке ${order.id}`,
+          order.id
+        );
+      }
 
-    order.adminMessageId = sent.message_id;
-    saveOrders();
+      const sent = await bot.sendMessage(
+        ADMIN_CHAT_ID,
+        orderMessage(order),
+        {
+          reply_markup: orderKeyboard(order)
+        }
+      );
 
-    res.json({ success: true, order });
+      order.adminMessageId = sent.message_id;
+      saveOrders();
+
+    } catch (error) {
+      orders = orders.filter(
+        item => item.id !== order.id
+      );
+
+      saveOrders();
+
+      if (direction === "sell") {
+        const alreadyReserved = ledger.some(
+          x =>
+            x.orderId === order.id &&
+            x.type === "sell_reserved"
+        );
+
+        if (alreadyReserved) {
+          changeBalance(
+            user.id,
+            "USDT",
+            value,
+            "sell_reservation_rollback",
+            `Отмена резерва по заявке ${order.id}`,
+            order.id
+          );
+        }
+      }
+
+      throw error;
+    }
+
+    return res.json({
+      success: true,
+      order,
+      balance: getBalance(user.id)
+    });
+
   } catch (error) {
     console.error("Order error:", error);
-    res.status(500).json({ error: "Server error" });
+
+    res.status(500).json({
+      error: "Server error"
+    });
   }
 });
 
@@ -430,8 +760,41 @@ app.post("/api/my-orders", (req, res) => {
 
   res.json({
     orders: orders
-      .filter(order => order.userId === user.id)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+      .filter(
+        order => String(order.userId) === String(user.id)
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt) - new Date(a.createdAt)
+      )
+  });
+});
+
+// User balance and transaction history
+app.post("/api/my-balance", (req, res) => {
+  const user = getUser(req);
+
+  if (!user) {
+    return res.status(401).json({
+      error: "Telegram authorization failed"
+    });
+  }
+
+  const balance = getBalance(user.id);
+  saveBalances();
+
+  res.json({
+    balance,
+
+    history: ledger
+      .filter(
+        item => item.userId === String(user.id)
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.createdAt) - new Date(a.createdAt)
+      )
+      .slice(0, 50)
   });
 });
 
@@ -450,7 +813,7 @@ app.post("/api/my-requisites", (req, res) => {
   });
 });
 
-// Add a requisite
+// Add requisite
 app.post("/api/requisites", (req, res) => {
   const user = getUser(req);
 
@@ -460,7 +823,13 @@ app.post("/api/requisites", (req, res) => {
     });
   }
 
-  const { type, bank, account, recipient, label } = req.body;
+  const {
+    type,
+    bank,
+    account,
+    recipient,
+    label
+  } = req.body;
 
   if (
     !["card", "account", "phone"].includes(type) ||
@@ -473,7 +842,10 @@ app.post("/api/requisites", (req, res) => {
     bank.length > 80 ||
     account.length > 100 ||
     recipient.length > 100 ||
-    (label && label.length > 50)
+    (label && (
+      typeof label !== "string" ||
+      label.length > 50
+    ))
   ) {
     return res.status(400).json({
       error: "Invalid requisite data"
@@ -482,7 +854,9 @@ app.post("/api/requisites", (req, res) => {
 
   const userId = String(user.id);
 
-  if (!requisites[userId]) requisites[userId] = [];
+  if (!requisites[userId]) {
+    requisites[userId] = [];
+  }
 
   if (requisites[userId].length >= 10) {
     return res.status(400).json({
@@ -503,10 +877,13 @@ app.post("/api/requisites", (req, res) => {
   requisites[userId].push(item);
   saveRequisites();
 
-  res.json({ success: true, requisite: item });
+  res.json({
+    success: true,
+    requisite: item
+  });
 });
 
-// Delete a requisite
+// Delete requisite
 app.delete("/api/requisites/:id", (req, res) => {
   const user = getUser(req);
 
@@ -518,10 +895,15 @@ app.delete("/api/requisites/:id", (req, res) => {
 
   const userId = String(user.id);
   const list = requisites[userId] || [];
-  const updated = list.filter(item => item.id !== req.params.id);
+
+  const updated = list.filter(
+    item => item.id !== req.params.id
+  );
 
   if (updated.length === list.length) {
-    return res.status(404).json({ error: "Requisite not found" });
+    return res.status(404).json({
+      error: "Requisite not found"
+    });
   }
 
   requisites[userId] = updated;
@@ -530,7 +912,7 @@ app.delete("/api/requisites/:id", (req, res) => {
   res.json({ success: true });
 });
 
-bot.on("polling_error", (error) => {
+bot.on("polling_error", error => {
   console.log("Telegram error:", error.message);
 });
 
