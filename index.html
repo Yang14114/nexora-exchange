@@ -11,6 +11,11 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg);color-scheme:dark}
 body{margin:0;background:radial-gradient(ellipse at 80% -10%,#17685a 0,transparent 42%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;min-height:100dvh;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.starfield{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.starfield i{position:absolute;top:-50px;width:2px;height:2px;border-radius:50%;background:#7dbbff;box-shadow:0 0 7px 2px #388cff,0 0 16px 3px #176dff;animation:starFall linear infinite}
+.starfield i:before{content:"";position:absolute;right:1px;top:0;width:1px;height:34px;background:linear-gradient(to top,transparent,#4b9dffcc);transform:rotate(38deg);transform-origin:top}
+@keyframes starFall{0%{transform:translate3d(0,-8vh,0);opacity:0}10%{opacity:.9}85%{opacity:.85}100%{transform:translate3d(-110px,115vh,0);opacity:0}}
+.app{position:relative;z-index:1}
 button,input,select{font:inherit}button{cursor:pointer}
 .app{max-width:520px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px 24px}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
@@ -35,6 +40,11 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .hero-action:first-child{background:linear-gradient(135deg,#6affc8,#22b99b);color:#06352b;border:0}
 .hero-action span{display:block;font-size:22px;margin-bottom:5px}
 .rates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.home-rates-card{padding:15px;margin-top:12px}
+.home-rates-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:800}
+.home-rates-head span{font-size:10px;color:#8fcaff;background:#123657;border:1px solid #245b8b;padding:6px 8px;border-radius:20px;white-space:nowrap}
+.home-rates-card .rate{padding:12px 10px;background:#0a252d;border-color:#1b4964}
+.home-rates-card .rate strong{font-size:20px}
 .rate{background:linear-gradient(145deg,#10383a,#0b292d);border:1px solid var(--line);border-radius:16px;padding:14px}
 .rate small{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}
 .rate strong{font-size:22px;letter-spacing:-.5px}.rate span{font-size:11px;color:var(--muted);font-weight:500}
@@ -102,6 +112,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 </style>
 </head>
 <body>
+<div class="starfield" id="starfield" aria-hidden="true"></div>
 <main class="app">
 <header class="top">
   <div class="brand"><div class="logo">N</div>NEXORA</div>
@@ -120,6 +131,10 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
         <button class="hero-action" id="heroTopup" type="button"><span>＋</span>Пополнить</button>
       </div>
     </div>
+  </section>
+  <section class="card home-rates-card">
+    <div class="home-rates-head"><strong>Актуальный курс обмена</strong><span>Обмен от 2000 ₽</span></div>
+    <div class="rates" style="margin:13px 0 0"><div class="rate"><small>Покупка USDT</small><strong class="buy" id="homeBuyRate">95 ₽</strong> <span>/ 1 USDT</span></div><div class="rate"><small>Продажа USDT</small><strong class="sell" id="homeSellRate">86 ₽</strong> <span>/ 1 USDT</span></div></div>
   </section>
 </section>
 
@@ -332,6 +347,10 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('heroTopup').addEventListener('click',()=>{setPage('exchangePage');setMode('buy');showToast('Чтобы пополнить баланс USDT, создайте заявку на покупку.');});
   document.querySelectorAll('.nav button').forEach(button=>button.addEventListener('click',()=>setPage(button.dataset.page)));
   calculate();
+  const starfield=document.getElementById("starfield");
+  if(starfield){for(let i=0;i<34;i++){const star=document.createElement("i");star.style.left=(Math.random()*100)+"%";star.style.animationDuration=(5+Math.random()*8)+"s";star.style.animationDelay=(-Math.random()*13)+"s";star.style.opacity=(.35+Math.random()*.6).toFixed(2);star.style.transform="scale("+(0.7+Math.random()*1.5).toFixed(2)+")";starfield.appendChild(star);}}
+  document.getElementById("homeBuyRate").textContent=RATE_BUY+" ₽";
+  document.getElementById("homeSellRate").textContent=RATE_SELL+" ₽";
   if(getInitData())loadBalance();
 })();
 </script>
