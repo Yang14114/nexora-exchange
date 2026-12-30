@@ -16,7 +16,10 @@ if (!ADMIN_CHAT_ID) throw new Error("ADMIN_CHAT_ID is missing");
 
 app.use(helmet());
 app.use(cors({ origin: "https://yang14114.github.io" }));
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({
+  limit: "10kb",
+  verify: (req, res, buffer) => { req.rawBody = Buffer.from(buffer); }
+}));
 
 const bot = new TelegramBot(BOT_TOKEN, { polling: true });
 
@@ -27,6 +30,9 @@ const BALANCES_FILE = path.join(DATA_DIR, "balances.json");
 const LEDGER_FILE = path.join(DATA_DIR, "balance-ledger.json");
 const RATES_FILE = path.join(DATA_DIR, "rates.json");
 const REFERRALS_FILE = path.join(DATA_DIR, "referrals.json");
+const DEPOSITS_FILE = path.join(DATA_DIR, "crypto-deposits.json");
+const CRYPTO_PAY_API_TOKEN = process.env.CRYPTO_PAY_API_TOKEN;
+const CRYPTO_PAY_WEBHOOK_SECRET = process.env.CRYPTO_PAY_WEBHOOK_SECRET;
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -47,6 +53,7 @@ let balances = loadData(BALANCES_FILE, {});
 let ledger = loadData(LEDGER_FILE, []);
 let rates = loadData(RATES_FILE, { buy: 95, sell: 86 });
 let referrals = loadData(REFERRALS_FILE, { users: {} });
+let deposits = loadData(DEPOSITS_FILE, []);
 if (!referrals || typeof referrals !== "object" || !referrals.users) referrals = { users: {} };
 if (!Number.isFinite(Number(rates.buy)) || Number(rates.buy) <= 0) rates.buy = 95;
 if (!Number.isFinite(Number(rates.sell)) || Number(rates.sell) <= 0) rates.sell = 86;
@@ -797,7 +804,129 @@ app.post("/api/support", async (req, res) => {
   }
 });
 
-// Create order
+
+// Crypto Pay deposits
+app.post("/api/deposits/crypto", async (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: "Не удалось подтвердить Telegram." });
+  if (!CRYPTO_PAY_API_TOKEN) return res.status(503).json({ error: "Пополнение через Crypto Bot пока не настроено." });
+
+  const amount = Number(req.body.amount);
+  if (!Number.isFinite(amount) || amount < 1 || amount > 1000000 || !/^\d+(?:\.\d{1,6})?$/.test(String(req.body.amount))) {
+    return res.status(400).json({ error: "Укажите сумму от 1 до 1 000 000 USDT (до 6 знаков после запятой)." });
+  }
+
+  const paymentId = crypto.randomUUID();
+  const payload = "nexora:" + paymentId + ":" + String(user.id);
+  try {
+    const response = await fetch("https://pay.crypt.bot/api/createInvoice", {
+      method: "POST",
+      headers: {
+        "Crypto-Pay-API-Token": CRYPTO_PAY_API_TOKEN,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        currency_type: "crypto",
+        asset: "USDT",
+        amount: amount.toFixed(6).replace(/0+$/, "").replace(/\.$/, ""),
+        description: "Пополнение баланса NEXORA",
+        payload,
+        allow_comments: false,
+        allow_anonymous: false,
+        expires_in: 3600
+      })
+    });
+    const data = await response.json();
+    if (!response.ok || !data.ok || !data.result?.invoice_id || !data.result?.bot_invoice_url) {
+      console.error("Crypto Pay invoice error:", data.error || response.status);
+      return res.status(502).json({ error: "Не удалось создать счёт Crypto Pay. Попробуйте позже." });
+    }
+
+    deposits.push({
+      paymentId,
+      invoiceId: String(data.result.invoice_id),
+      userId: String(user.id),
+      amount: Number(data.result.amount),
+      asset: data.result.asset,
+      status: "pending",
+      createdAt: new Date().toISOString(),
+      expiresAt: data.result.expiration_date || null
+    });
+    saveFile(DEPOSITS_FILE, deposits);
+
+    return res.json({
+      success: true,
+      paymentId,
+      amount: Number(data.result.amount),
+      asset: data.result.asset,
+      payUrl: data.result.bot_invoice_url,
+      expiresAt: data.result.expiration_date || null
+    });
+  } catch (error) {
+    console.error("Crypto Pay create invoice error:", error.message);
+    return res.status(502).json({ error: "Сервис оплаты временно недоступен." });
+  }
+});
+
+app.post("/api/crypto-pay/webhook", (req, res) => {
+  if (!CRYPTO_PAY_API_TOKEN || !CRYPTO_PAY_WEBHOOK_SECRET) return res.sendStatus(503);
+  const signature = String(req.headers["crypto-pay-api-signature"] || "");
+  const secret = crypto.createHash("sha256").update(CRYPTO_PAY_API_TOKEN).digest();
+  const expected = crypto.createHmac("sha256", secret).update(req.rawBody || Buffer.alloc(0)).digest("hex");
+  const a = Buffer.from(signature, "hex");
+  const b = Buffer.from(expected, "hex");
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return res.sendStatus(401);
+
+  const update = req.body || {};
+  if (update.update_type !== "invoice_paid") return res.sendStatus(200);
+  const invoice = update.payload || {};
+  if (invoice.status !== "paid") return res.sendStatus(200);
+
+  const deposit = deposits.find(item => item.invoiceId === String(invoice.invoice_id));
+  if (!deposit) return res.sendStatus(200);
+  if (deposit.status === "paid") return res.sendStatus(200);
+  if (invoice.asset !== "USDT" || Number(invoice.amount) !== Number(deposit.amount)) return res.sendStatus(400);
+
+  const expectedPayload = "nexora:" + deposit.paymentId + ":" + deposit.userId;
+  if (invoice.payload !== expectedPayload) return res.sendStatus(400);
+
+  try {
+    const alreadyCredited = ledger.some(item => item.orderId === deposit.invoiceId && item.type === "crypto_deposit");
+    if (!alreadyCredited) {
+      changeBalance(
+        deposit.userId,
+        "USDT",
+        deposit.amount,
+        "crypto_deposit",
+        "Пополнение через Crypto Bot",
+        deposit.invoiceId
+      );
+    }
+    deposit.status = "paid";
+    deposit.paidAt = invoice.paid_at || new Date().toISOString();
+    saveFile(DEPOSITS_FILE, deposits);
+
+    bot.sendMessage(
+      deposit.userId,
+      "<b>✅ Баланс NEXORA пополнен!</b>\n\n" +
+      "Зачислено: <b>" + deposit.amount + " USDT</b>\n" +
+      "Способ: Crypto Bot\n\nСредства доступны в вашем балансе.",
+      { parse_mode: "HTML", reply_markup: notificationKeyboard() }
+    ).catch(error => console.error("Deposit notification error:", error.message));
+    bot.sendMessage(
+      ADMIN_CHAT_ID,
+      "💰 <b>Новое пополнение NEXORA</b>\nКлиент: <code>" + escapeHtml(deposit.userId) +
+      "</code>\nСумма: <b>" + deposit.amount + " USDT</b>\nCrypto Pay invoice: <code>" +
+      escapeHtml(deposit.invoiceId) + "</code>",
+      { parse_mode: "HTML" }
+    ).catch(() => {});
+    return res.sendStatus(200);
+  } catch (error) {
+    console.error("Crypto Pay webhook processing error:", error.message);
+    return res.sendStatus(500);
+  }
+});
+\n// Create order
 app.post("/api/orders", async (req, res) => {
   try {
     const user = getUser(req);
