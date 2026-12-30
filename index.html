@@ -67,7 +67,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .step b{display:block;font-size:11px;margin:7px 0 4px}
 .step small{display:block;color:var(--muted);font-size:10px;line-height:1.35}
 .bottom{position:fixed;z-index:4;bottom:0;left:0;right:0;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:#071d20ed;border-top:1px solid #1c5552;backdrop-filter:blur(16px)}
-.nav{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.nav{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
 .nav button{border:0;background:transparent;color:#83a8a4;border-radius:12px;padding:7px 2px 5px;font-size:10px;font-weight:650;display:grid;justify-items:center;gap:4px}
 .nav button .ico{font-size:19px;line-height:1.1}.nav button.active{color:var(--green);background:#123b35}
 .panel h2{font-size:16px;margin:0 0 7px}.muted{color:var(--muted);font-size:12px;line-height:1.5}
@@ -108,7 +108,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   <button class="profile-open" id="openProfile" type="button" aria-label="Открыть профиль">◉</button>
 </header>
 
-<section class="page active" id="exchangePage">
+<section class="page active" id="homePage">
   <section class="hero-balance">
     <div class="snow"></div>
     <div class="hero-content">
@@ -121,7 +121,9 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       </div>
     </div>
   </section>
+</section>
 
+<section class="page" id="exchangePage">
   <h1>Обмен криптовалюты</h1>
   <p class="sub">Покупка и продажа USDT за российские рубли</p>
   <section class="rates"><div class="rate"><small>Покупка USDT</small><strong class="buy">95 ₽</strong> <span>/ 1 USDT</span></div><div class="rate"><small>Продажа USDT</small><strong class="sell">86 ₽</strong> <span>/ 1 USDT</span></div></section>
@@ -177,7 +179,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 </main>
 
 <nav class="bottom"><div class="nav">
-<button class="active" data-page="exchangePage" type="button"><span class="ico">⇄</span><span>Обмен</span></button>
+<button class="active" data-page="homePage" type="button"><span class="ico">⌂</span><span>Главная</span></button>
+<button data-page="exchangePage" type="button"><span class="ico">⇄</span><span>Обмен</span></button>
 <button data-page="ordersPage" type="button"><span class="ico">▤</span><span>Заявки</span></button>
 <button data-page="requisitesPage" type="button"><span class="ico">▣</span><span>Реквизиты</span></button>
 <button data-page="profilePage" type="button"><span class="ico">◉</span><span>Профиль</span></button>
@@ -325,8 +328,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('requisiteForm').addEventListener('submit',addRequisite);
   document.getElementById('refreshBalance').addEventListener('click',loadBalance);
   document.getElementById('openProfile').addEventListener('click',()=>setPage('profilePage'));
-  document.getElementById('heroExchange').addEventListener('click',()=>{document.getElementById('buyTab').scrollIntoView({behavior:'smooth',block:'center'});});
-  document.getElementById('heroTopup').addEventListener('click',()=>showToast('Пополнение пока обрабатывается через заявку на покупку USDT. Используйте форму обмена ниже.'));
+  document.getElementById('heroExchange').addEventListener('click',()=>setPage('exchangePage'));
+  document.getElementById('heroTopup').addEventListener('click',()=>{setPage('exchangePage');setMode('buy');showToast('Чтобы пополнить баланс USDT, создайте заявку на покупку.');});
   document.querySelectorAll('.nav button').forEach(button=>button.addEventListener('click',()=>setPage(button.dataset.page)));
   calculate();
   if(getInitData())loadBalance();
