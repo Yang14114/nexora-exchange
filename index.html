@@ -198,6 +198,31 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     </div>
     <p class="muted" id="adminRatesUpdated" style="margin:10px 1px 0">Загрузка курса…</p>
   </div>
+  <div class="panel" id="adminStatsPanel" style="display:none">
+    <h2>📊 Панель администратора</h2><p class="muted">Сводка по заявкам и завершённым операциям.</p>
+    <div class="balance-grid">
+      <div class="balance-box"><small>Всего заявок</small><strong id="statOrders">—</strong></div>
+      <div class="balance-box"><small>Активные</small><strong id="statActive">—</strong></div>
+      <div class="balance-box"><small>Клиенты</small><strong id="statClients">—</strong></div>
+      <div class="balance-box"><small>Завершено</small><strong id="statCompleted">—</strong></div>
+    </div>
+    <div class="profile-row"><span>Объём покупок</span><b id="statBuyVolume">—</b></div>
+    <div class="profile-row"><span>Объём продаж</span><b id="statSellVolume">—</b></div>
+    <button class="secondary" id="refreshAdminStats" type="button">Обновить статистику</button><p class="muted" id="adminStatsUpdated"></p>
+  </div>
+  <div class="panel" id="referralPanel">
+    <h2>🎁 Пригласить друга</h2><p class="muted">Персональная ссылка и счётчик регистраций. Денежные бонусы пока не начисляются автоматически.</p>
+    <div class="inputbox"><input id="referralLink" type="text" readonly value="Загрузка ссылки…"></div>
+    <div class="balance-grid"><div class="balance-box"><small>Приглашено пользователей</small><strong id="referralCount">—</strong></div></div>
+    <button class="secondary" id="copyReferral" type="button">Скопировать ссылку</button>
+  </div>
+  <div class="panel" id="supportPanel">
+    <h2>💬 Поддержка NEXORA</h2><p class="muted">Сообщение поступит администратору в Telegram. Ответ придёт сюда в чат с ботом.</p>
+    <form id="supportForm" class="formgap">
+      <div><label for="supportMessage">Ваше сообщение</label><input id="supportMessage" maxlength="2000" placeholder="Опишите вопрос или проблему" required></div>
+      <button class="cta" id="sendSupport" type="submit">Отправить в поддержку</button>
+    </form><p class="muted" id="supportResult"></p>
+  </div>
   <div class="panel"><div class="profile-row"><span>Платформа</span><b>Telegram Mini App</b></div><div class="profile-row"><span>Статус</span><b style="color:var(--green)">Активен</b></div></div>
   <p class="muted">Баланс отображает внутренние записи системы и не является подтверждением фактического перевода денег.</p>
 </section>
@@ -384,6 +409,33 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     try{const data=await api('/api/orders',{body});showToast('Заявка создана! Номер: '+String(data.order.id).slice(0,8));await loadOrders();}catch(error){showToast(error.message||'Не удалось создать заявку.');}
     finally{sending=false;mainBtn.disabled=false;mainBtn.textContent=mode==='buy'?'Купить USDT':'Продать USDT';}
   }
+  async function loadReferral(){
+    if(!getInitData())return;
+    try{const data=await api('/api/my-referrals');document.getElementById('referralLink').value=data.link||'';document.getElementById('referralCount').textContent=fmt(data.invited||0);}
+    catch(error){document.getElementById('referralLink').value='Не удалось загрузить ссылку';}
+  }
+  async function loadAdminStats(){
+    if(!getInitData())return;
+    try{
+      const data=await api('/api/admin/stats');
+      document.getElementById('adminStatsPanel').style.display='block';
+      document.getElementById('statOrders').textContent=fmt(data.totalOrders);
+      document.getElementById('statActive').textContent=fmt(data.activeOrders);
+      document.getElementById('statClients').textContent=fmt(data.uniqueClients);
+      document.getElementById('statCompleted').textContent=fmt(data.completedOrders);
+      document.getElementById('statBuyVolume').textContent=fmt(data.buyVolumeRub)+' RUB';
+      document.getElementById('statSellVolume').textContent=fmt(data.sellVolumeUsdt)+' USDT';
+      document.getElementById('adminStatsUpdated').textContent='Обновлено: '+new Date(data.updatedAt).toLocaleString('ru-RU');
+    }catch(error){/* admin-only endpoint */}
+  }
+  async function sendSupport(event){
+    event.preventDefault();const input=document.getElementById('supportMessage');const button=document.getElementById('sendSupport');const message=input.value.trim();
+    if(message.length<5)return showToast('Напишите сообщение подробнее.');
+    button.disabled=true;button.textContent='Отправляем…';
+    try{const data=await api('/api/support',{body:{initData:getInitData(),message}});input.value='';document.getElementById('supportResult').textContent='Обращение отправлено. Номер: '+data.ticketId;showToast('Сообщение передано поддержке.');}
+    catch(error){showToast(error.message);}
+    finally{button.disabled=false;button.textContent='Отправить в поддержку';}
+  }
   document.getElementById('buyTab').addEventListener('click',()=>setMode('buy'));
   document.getElementById('sellTab').addEventListener('click',()=>setMode('sell'));
   amount.addEventListener('input',calculate);mainBtn.addEventListener('click',createOrder);
@@ -399,9 +451,17 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   const starfield=document.getElementById("starfield");
   if(starfield){for(let i=0;i<34;i++){const star=document.createElement("i");star.style.left=(Math.random()*100)+"%";star.style.animationDuration=(5+Math.random()*8)+"s";star.style.animationDelay=(-Math.random()*13)+"s";star.style.opacity=(.35+Math.random()*.6).toFixed(2);star.style.transform="scale("+(0.7+Math.random()*1.5).toFixed(2)+")";starfield.appendChild(star);}}
   document.getElementById('saveAdminRates').addEventListener('click',saveAdminRates);
+  document.getElementById('supportForm').addEventListener('submit',sendSupport);
+  document.getElementById('refreshAdminStats').addEventListener('click',loadAdminStats);
+  document.getElementById('copyReferral').addEventListener('click',async()=>{
+    const link=document.getElementById('referralLink').value;
+    if(!link||!link.startsWith('https://'))return showToast('Ссылка ещё не загружена.');
+    try{await navigator.clipboard.writeText(link);showToast('Ссылка скопирована.');}
+    catch(e){document.getElementById('referralLink').focus();document.getElementById('referralLink').select();showToast('Выделите ссылку и скопируйте её.');}
+  });
   renderRates();
-  loadRates();
-  if(getInitData())loadBalance();
+  loadRates().then(()=>loadAdminStats());
+  if(getInitData()){loadBalance();loadReferral();}
 })();
 </script>
 </body>
