@@ -26,6 +26,7 @@ const REQUISITES_FILE = path.join(DATA_DIR, "requisites.json");
 const BALANCES_FILE = path.join(DATA_DIR, "balances.json");
 const LEDGER_FILE = path.join(DATA_DIR, "balance-ledger.json");
 const RATES_FILE = path.join(DATA_DIR, "rates.json");
+const REFERRALS_FILE = path.join(DATA_DIR, "referrals.json");
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
@@ -45,6 +46,8 @@ let requisites = loadData(REQUISITES_FILE, {});
 let balances = loadData(BALANCES_FILE, {});
 let ledger = loadData(LEDGER_FILE, []);
 let rates = loadData(RATES_FILE, { buy: 95, sell: 86 });
+let referrals = loadData(REFERRALS_FILE, { users: {} });
+if (!referrals || typeof referrals !== "object" || !referrals.users) referrals = { users: {} };
 if (!Number.isFinite(Number(rates.buy)) || Number(rates.buy) <= 0) rates.buy = 95;
 if (!Number.isFinite(Number(rates.sell)) || Number(rates.sell) <= 0) rates.sell = 86;
 
@@ -268,11 +271,16 @@ function orderMessage(order) {
 }
 
 // Start bot
-bot.onText(/\/start/, msg => {
-  bot.sendMessage(
-    msg.chat.id,
-    "Добро пожаловать в NEXORA! 👋\n\nОткройте приложение через кнопку меню."
-  );
+bot.onText(/\\/start(?:\\s+(\\S+))?/, msg => {
+  const userId = String(msg.from?.id || msg.chat.id);
+  const payload = msg.match?.[1] || "";
+  const referrerId = payload.startsWith("ref_") ? payload.slice(4) : "";
+  if (referrerId && /^\\d+$/.test(referrerId) && referrerId !== userId && !referrals.users[userId]) {
+    referrals.users[userId] = { referrerId, createdAt: new Date().toISOString() };
+    saveFile(REFERRALS_FILE, referrals);
+    bot.sendMessage(referrerId, "🎉 По вашей ссылке зарегистрировался новый пользователь NEXORA.").catch(() => {});
+  }
+  bot.sendMessage(msg.chat.id, "Добро пожаловать в NEXORA! 👋\\n\\nОткройте приложение через кнопку меню.");
 });
 
 // Admin balance commands:
@@ -358,17 +366,28 @@ bot.onText(
 
 // Admin replies to payment prompt
 const pendingReplies = new Map();
+const pendingSupportReplies = new Map();
 
 bot.on("message", async msg => {
   if (String(msg.chat.id) !== String(ADMIN_CHAT_ID)) return;
   if (!msg.reply_to_message || !msg.text) return;
 
-  const orderId = pendingReplies.get(
-    msg.reply_to_message.message_id
-  );
+  const supportTicket = pendingSupportReplies.get(msg.reply_to_message.message_id);
+  if (supportTicket) {
+    const replyText = msg.text.trim();
+    if (replyText.length < 1 || replyText.length > 3000) return bot.sendMessage(ADMIN_CHAT_ID, "Ответ должен содержать от 1 до 3000 символов.");
+    try {
+      await bot.sendMessage(supportTicket.userId, "💬 Ответ поддержки NEXORA\\n\\n" + replyText);
+      pendingSupportReplies.delete(msg.reply_to_message.message_id);
+      await bot.sendMessage(ADMIN_CHAT_ID, "✅ Ответ отправлен клиенту. Тикет: " + supportTicket.id);
+    } catch (error) {
+      await bot.sendMessage(ADMIN_CHAT_ID, "Не удалось отправить ответ клиенту: " + error.message);
+    }
+    return;
+  }
 
+  const orderId = pendingReplies.get(msg.reply_to_message.message_id);
   if (!orderId) return;
-
   const order = findOrder(orderId);
 
   if (!order) {
@@ -636,6 +655,57 @@ app.post("/api/admin/rates", (req, res) => {
   saveFile(RATES_FILE, rates);
   res.set("Cache-Control", "no-store");
   res.json({ success: true, buy: rates.buy, sell: rates.sell, updatedAt: rates.updatedAt });
+});
+
+// Admin dashboard metrics
+app.post("/api/admin/stats", (req, res) => {
+  const user = getUser(req);
+  if (!user || String(user.id) !== String(ADMIN_CHAT_ID)) return res.status(403).json({ error: "Нет доступа." });
+  const completed = orders.filter(o => o.status === "completed");
+  const sum = (items, key) => items.reduce((total, item) => total + Number(item[key] || 0), 0);
+  res.set("Cache-Control", "no-store");
+  res.json({
+    totalOrders: orders.length,
+    activeOrders: orders.filter(o => !["completed", "rejected"].includes(o.status)).length,
+    completedOrders: completed.length,
+    rejectedOrders: orders.filter(o => o.status === "rejected").length,
+    uniqueClients: new Set(orders.map(o => String(o.userId))).size,
+    buyVolumeRub: Number(sum(completed.filter(o => o.direction === "buy"), "amount").toFixed(2)),
+    sellVolumeUsdt: Number(sum(completed.filter(o => o.direction === "sell"), "amount").toFixed(6)),
+    updatedAt: new Date().toISOString()
+  });
+});
+
+// Referral overview. Registration tracking is enabled; monetary rewards are not.
+app.post("/api/my-referrals", (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: "Telegram authorization failed" });
+  const userId = String(user.id);
+  const invited = Object.values(referrals.users).filter(x => String(x.referrerId) === userId).length;
+  res.json({ invited, link: "https://t.me/NexoraXchange_Bot?start=ref_" + userId });
+});
+
+// Support requests
+app.post("/api/support", async (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: "Telegram authorization failed" });
+  const message = String(req.body.message || "").trim();
+  if (message.length < 5 || message.length > 2000) return res.status(400).json({ error: "Сообщение должно содержать от 5 до 2000 символов." });
+  const ticketId = crypto.randomUUID().slice(0, 8).toUpperCase();
+  const clientName = [user.first_name, user.last_name].filter(Boolean).join(" ") || "Пользователь";
+  try {
+    const sent = await bot.sendMessage(ADMIN_CHAT_ID,
+      "🆘 Обращение в поддержку NEXORA\\nТикет: " + ticketId +
+      "\\nКлиент: " + clientName + " (ID " + user.id + ")" +
+      (user.username ? "\\n@" + user.username : "") + "\\n\\n" + message +
+      "\\n\\nОтветьте на это сообщение, чтобы написать клиенту."
+    );
+    pendingSupportReplies.set(sent.message_id, { userId: String(user.id), id: ticketId });
+    return res.json({ success: true, ticketId });
+  } catch (error) {
+    console.error("Support forwarding error:", error.message);
+    return res.status(502).json({ error: "Не удалось передать сообщение поддержке. Попробуйте позже." });
+  }
 });
 
 // Create order
