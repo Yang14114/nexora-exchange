@@ -22,6 +22,15 @@ button,input,select{font:inherit}button{cursor:pointer}
 .brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:2px;font-size:23px;color:#baffec}
 .logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#83ffe0,#19b99b);display:grid;place-items:center;color:#05251f;font-weight:950;font-size:20px;box-shadow:0 0 25px #36e9b755}
 .profile-open{width:43px;height:43px;border-radius:15px;border:1px solid #347e75;background:#103b3b;color:#aaffeb;font-size:21px;display:grid;place-items:center}
+.top-actions{display:flex;align-items:center;gap:9px}
+.support-open{font-size:23px;font-weight:800;color:#83caff;border-color:#326b91;background:#102f45}
+.support-card{text-align:center;padding:25px 19px}
+.support-symbol{width:62px;height:62px;margin:0 auto 15px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(145deg,#174b68,#103438);border:1px solid #347eaa;color:#8bd5ff;font-size:30px;box-shadow:0 0 28px #268bca22}
+.support-card h2{font-size:18px;margin:0 0 9px}
+.support-card .muted{margin:0 auto;max-width:290px}
+.support-link{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:22px;padding:15px 13px;border-radius:14px;background:linear-gradient(100deg,#67caff,#328de0);color:#061e2b;text-decoration:none;font-size:13px;font-weight:850}
+.support-link span{font-size:18px}
+.support-hint{margin-top:13px!important;font-size:11px!important}
 .page{display:none;animation:fade .18s ease}.page.active{display:block}
 h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .sub{color:var(--muted);font-size:13px;margin:0 0 20px;line-height:1.45}
@@ -116,7 +125,10 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 <main class="app">
 <header class="top">
   <div class="brand"><div class="logo">N</div>NEXORA</div>
-  <button class="profile-open" id="openProfile" type="button" aria-label="Открыть профиль">◉</button>
+  <div class="top-actions">
+    <button class="profile-open support-open" id="openSupport" type="button" aria-label="Поддержка" title="Поддержка">?</button>
+    <button class="profile-open" id="openProfile" type="button" aria-label="Открыть профиль">◉</button>
+  </div>
 </header>
 
 <section class="page active" id="homePage">
@@ -216,15 +228,20 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     <div class="balance-grid"><div class="balance-box"><small>Приглашено пользователей</small><strong id="referralCount">—</strong></div></div>
     <button class="secondary" id="copyReferral" type="button">Скопировать ссылку</button>
   </div>
-  <div class="panel" id="supportPanel">
-    <h2>💬 Поддержка NEXORA</h2><p class="muted">Сообщение поступит администратору в Telegram. Ответ придёт сюда в чат с ботом.</p>
-    <form id="supportForm" class="formgap">
-      <div><label for="supportMessage">Ваше сообщение</label><input id="supportMessage" maxlength="2000" placeholder="Опишите вопрос или проблему" required></div>
-      <button class="cta" id="sendSupport" type="submit">Отправить в поддержку</button>
-    </form><p class="muted" id="supportResult"></p>
-  </div>
   <div class="panel"><div class="profile-row"><span>Платформа</span><b>Telegram Mini App</b></div><div class="profile-row"><span>Статус</span><b style="color:var(--green)">Активен</b></div></div>
   <p class="muted">Баланс отображает внутренние записи системы и не является подтверждением фактического перевода денег.</p>
+</section>
+<section class="page" id="supportPage">
+  <button class="secondary" id="backHomeFromSupport" type="button" style="margin:0 0 16px">← На главную</button>
+  <h1>Поддержка</h1>
+  <p class="sub">Мы поможем разобраться с вопросами по обмену и работе NEXORA.</p>
+  <div class="panel support-card">
+    <div class="support-symbol">✦</div>
+    <h2>Связаться с администратором</h2>
+    <p class="muted">Нажмите кнопку ниже, чтобы открыть личный профиль администратора в Telegram и написать напрямую.</p>
+    <a class="support-link" href="https://t.me/Juggaoff" target="_blank" rel="noopener noreferrer">Открыть профиль администратора <span>↗</span></a>
+    <p class="muted support-hint">Профиль: @Juggaoff</p>
+  </div>
 </section>
 </main>
 
@@ -444,6 +461,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('requisiteForm').addEventListener('submit',addRequisite);
   document.getElementById('refreshBalance').addEventListener('click',loadBalance);
   document.getElementById('openProfile').addEventListener('click',()=>setPage('profilePage'));
+  document.getElementById('openSupport').addEventListener('click',()=>setPage('supportPage'));
+  document.getElementById('backHomeFromSupport').addEventListener('click',()=>setPage('homePage'));
   document.getElementById('heroExchange').addEventListener('click',()=>setPage('exchangePage'));
   document.getElementById('heroTopup').addEventListener('click',()=>{setPage('exchangePage');setMode('buy');showToast('Чтобы пополнить баланс USDT, создайте заявку на покупку.');});
   document.querySelectorAll('.nav button').forEach(button=>button.addEventListener('click',()=>setPage(button.dataset.page)));
@@ -451,7 +470,6 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   const starfield=document.getElementById("starfield");
   if(starfield){for(let i=0;i<34;i++){const star=document.createElement("i");star.style.left=(Math.random()*100)+"%";star.style.animationDuration=(5+Math.random()*8)+"s";star.style.animationDelay=(-Math.random()*13)+"s";star.style.opacity=(.35+Math.random()*.6).toFixed(2);star.style.transform="scale("+(0.7+Math.random()*1.5).toFixed(2)+")";starfield.appendChild(star);}}
   document.getElementById('saveAdminRates').addEventListener('click',saveAdminRates);
-  document.getElementById('supportForm').addEventListener('submit',sendSupport);
   document.getElementById('refreshAdminStats').addEventListener('click',loadAdminStats);
   document.getElementById('copyReferral').addEventListener('click',async()=>{
     const link=document.getElementById('referralLink').value;
