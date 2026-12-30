@@ -3,95 +3,127 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#071522">
+<meta name="theme-color" content="#061b20">
 <title>NEXORA — Telegram Mini App</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:#071522;--panel:#0d2030;--panel2:#10283a;--line:#1b3a4b;--text:#edf7f8;--muted:#8ba5b3;--green:#32e6a1;--blue:#43b7e8;--danger:#ff7777}
+:root{--bg:#061b20;--panel:#0b292d;--panel2:#10383a;--line:#1c5552;--text:#efffff;--muted:#8eb9b5;--green:#55f5c0;--blue:#62dcd9;--danger:#ff7777}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg);color-scheme:dark}
-body{margin:0;background:radial-gradient(ellipse at 80% -10%,#123b4a 0,transparent 42%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;min-height:100dvh;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+body{margin:0;background:radial-gradient(ellipse at 80% -10%,#17685a 0,transparent 42%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;min-height:100dvh;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
 button,input,select{font:inherit}button{cursor:pointer}
 .app{max-width:520px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px 24px}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:1.6px;font-size:19px}
-.logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#38edac,#087e78);display:grid;place-items:center;color:#05251f;font-weight:950;font-size:20px;box-shadow:0 6px 24px #18c99438}
-.status{font-size:11px;color:var(--green);border:1px solid #1e765b;background:#0d302b;padding:7px 10px;border-radius:20px;display:flex;align-items:center;gap:6px}
-.dot{width:6px;height:6px;background:var(--green);border-radius:50%;box-shadow:0 0 9px var(--green)}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:2px;font-size:23px;color:#baffec}
+.logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#83ffe0,#19b99b);display:grid;place-items:center;color:#05251f;font-weight:950;font-size:20px;box-shadow:0 0 25px #36e9b755}
+.profile-open{width:43px;height:43px;border-radius:15px;border:1px solid #347e75;background:#103b3b;color:#aaffeb;font-size:21px;display:grid;place-items:center}
 .page{display:none;animation:fade .18s ease}.page.active{display:block}
 h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .sub{color:var(--muted);font-size:13px;margin:0 0 20px;line-height:1.45}
+.hero-balance{position:relative;overflow:hidden;min-height:260px;padding:23px;border-radius:25px;border:1px solid #328b78;margin-bottom:15px;background:radial-gradient(ellipse at 20% 15%,#29dca766,transparent 45%),radial-gradient(ellipse at 85% 5%,#65ffbd55,transparent 40%),radial-gradient(ellipse at 50% 100%,#087e6c,transparent 65%),linear-gradient(145deg,#0b3738,#092329);box-shadow:0 15px 45px #00d6a01c}
+.hero-balance:before,.hero-balance:after{content:"";position:absolute;pointer-events:none;inset:-50%;background:linear-gradient(115deg,transparent 35%,#5affc522 45%,#8affd844 50%,#5affc511 55%,transparent 65%);filter:blur(12px);animation:aurora 9s ease-in-out infinite alternate}
+.hero-balance:after{opacity:.5;animation-delay:-4s;animation-duration:13s}
+@keyframes aurora{from{transform:translateX(-12%) rotate(-8deg)}to{transform:translateX(12%) rotate(8deg)}}
+.snow{position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.7;background-image:radial-gradient(2px 2px at 15% 20%,#fff 99%,transparent),radial-gradient(2px 2px at 75% 35%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 45% 70%,#fff 99%,transparent),radial-gradient(2px 2px at 85% 85%,#fff 99%,transparent),radial-gradient(1.5px 1.5px at 30% 50%,#fff 99%,transparent);background-size:130px 150px;animation:snowfall 7s linear infinite}
+@keyframes snowfall{from{background-position:0 -150px}to{background-position:35px 300px}}
+.hero-content{position:relative;z-index:2}
+.hero-label{color:#c0eee1;font-size:13px;font-weight:650}
+.hero-amount{font-size:38px;font-weight:900;letter-spacing:-1.5px;margin-top:22px;color:white;overflow-wrap:anywhere}
+.hero-rub{color:#a6d9ca;font-size:13px;margin-top:7px}
+.hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-top:27px}
+.hero-action{border:1px solid #73d9bd55;background:#07352fbb;border-radius:16px;padding:13px 8px;color:white;font-size:13px;font-weight:800;min-height:73px}
+.hero-action:first-child{background:linear-gradient(135deg,#6affc8,#22b99b);color:#06352b;border:0}
+.hero-action span{display:block;font-size:22px;margin-bottom:5px}
 .rates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
-.rate{background:linear-gradient(145deg,#102b3b,#0c1e2c);border:1px solid var(--line);border-radius:16px;padding:14px}
+.rate{background:linear-gradient(145deg,#10383a,#0b292d);border:1px solid var(--line);border-radius:16px;padding:14px}
 .rate small{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}
 .rate strong{font-size:22px;letter-spacing:-.5px}.rate span{font-size:11px;color:var(--muted);font-weight:500}
 .buy{color:var(--green)}.sell{color:var(--blue)}
-.card,.panel{background:linear-gradient(160deg,#102638,#0b1c2a);border:1px solid #1a3b4d;border-radius:22px;padding:17px;box-shadow:0 18px 50px #0003;margin-bottom:12px}
-.tabs{display:grid;grid-template-columns:1fr 1fr;background:#081824;border:1px solid #173344;border-radius:13px;padding:4px;gap:4px;margin-bottom:18px}
+.card,.panel{background:linear-gradient(160deg,#103438,#0b2429);border:1px solid #1c5552;border-radius:22px;padding:17px;box-shadow:0 18px 50px #0003;margin-bottom:12px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#081f23;border:1px solid #20504d;border-radius:13px;padding:4px;gap:4px;margin-bottom:18px}
 .tabs button{border:0;border-radius:10px;padding:12px 6px;color:var(--muted);background:transparent;font-size:13px;font-weight:750}
-.tabs button.active{background:#173a3b;color:var(--green);box-shadow:0 3px 12px #0003}
+.tabs button.active{background:#174b43;color:var(--green);box-shadow:0 3px 12px #0003}
 .field-label{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin:0 2px 8px}
-.inputbox{display:flex;align-items:center;background:#081925;border:1px solid #1a3a4a;border-radius:14px;padding:12px 13px;transition:.2s}
-.inputbox:focus-within{border-color:#2acb98;box-shadow:0 0 0 3px #32e6a114}
+.inputbox{display:flex;align-items:center;background:#081f23;border:1px solid #20504d;border-radius:14px;padding:12px 13px;transition:.2s}
+.inputbox:focus-within{border-color:#55d9b1;box-shadow:0 0 0 3px #55f5c014}
 .inputbox input,.inputbox select{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:17px;font-weight:700}
 .inputbox input{font-size:22px}
 .currency{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:13px;font-weight:750}
-.coin{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#173e4a;color:#43d9b2;font-size:11px}
-.rub .coin{background:#193a55;color:#77c9f4}
-.swap{height:34px;width:34px;margin:9px auto;display:grid;place-items:center;border:1px solid #245064;background:#102d3c;color:var(--green);border-radius:11px;font-size:18px;transform:rotate(90deg)}
+.coin{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#174b43;color:#67edca;font-size:11px}
+.rub .coin{background:#17434b;color:#77e6e0}
+.swap{height:34px;width:34px;margin:9px auto;display:grid;place-items:center;border:1px solid #34756b;background:#103b3b;color:var(--green);border-radius:11px;font-size:18px;transform:rotate(90deg)}
 .hint{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin:8px 2px 15px}
-.hint b{color:#d8e9ed;font-weight:600;text-align:right}
-.cta{width:100%;border:0;border-radius:14px;background:linear-gradient(100deg,#35e7a5,#18bf98);color:#06251f;font-weight:850;padding:15px;font-size:14px;box-shadow:0 8px 24px #20d49a2b}
+.hint b{color:#d8f3ed;font-weight:600;text-align:right}
+.cta{width:100%;border:0;border-radius:14px;background:linear-gradient(100deg,#6affc8,#22b99b);color:#06251f;font-weight:850;padding:15px;font-size:14px;box-shadow:0 8px 24px #20d49a2b}
 .cta:disabled{opacity:.55;cursor:wait}.cta:active{transform:scale(.985);filter:brightness(.95)}
-.secondary{width:100%;border:1px solid #285064;border-radius:12px;background:#102b3b;color:var(--text);font-weight:750;padding:12px;font-size:13px;margin-top:9px}
+.secondary{width:100%;border:1px solid #34756b;border-radius:12px;background:#103b3b;color:var(--text);font-weight:750;padding:12px;font-size:13px;margin-top:9px}
 .danger{border-color:#713b43;color:#ffaaaa}
 .note{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:11px;line-height:1.5;margin:13px 3px 0}
 .note span{color:var(--green);font-size:14px}
 .section-title{font-size:14px;font-weight:780;margin:22px 2px 11px}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.step{background:#0b1d2b;border:1px solid #173446;border-radius:14px;padding:11px 9px}
+.step{background:#0b292d;border:1px solid #20504d;border-radius:14px;padding:11px 9px}
 .step i{font-style:normal;color:var(--green);font-size:17px}
 .step b{display:block;font-size:11px;margin:7px 0 4px}
 .step small{display:block;color:var(--muted);font-size:10px;line-height:1.35}
-.bottom{position:fixed;z-index:4;bottom:0;left:0;right:0;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:#081722ed;border-top:1px solid #1b3948;backdrop-filter:blur(16px)}
+.bottom{position:fixed;z-index:4;bottom:0;left:0;right:0;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:#071d20ed;border-top:1px solid #1c5552;backdrop-filter:blur(16px)}
 .nav{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-.nav button{border:0;background:transparent;color:#77919f;border-radius:12px;padding:7px 2px 5px;font-size:10px;font-weight:650;display:grid;justify-items:center;gap:4px}
-.nav button .ico{font-size:19px;line-height:1.1}.nav button.active{color:var(--green);background:#12312f}
+.nav button{border:0;background:transparent;color:#83a8a4;border-radius:12px;padding:7px 2px 5px;font-size:10px;font-weight:650;display:grid;justify-items:center;gap:4px}
+.nav button .ico{font-size:19px;line-height:1.1}.nav button.active{color:var(--green);background:#123b35}
 .panel h2{font-size:16px;margin:0 0 7px}.muted{color:var(--muted);font-size:12px;line-height:1.5}
 .empty{padding:30px 15px;text-align:center}.empty .big{font-size:32px;margin-bottom:12px}
-.userline{display:flex;align-items:center;gap:12px}.avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#174b48;color:var(--green);font-weight:850;font-size:18px;overflow:hidden}
-.avatar img{width:100%;height:100%;object-fit:cover}.profile-row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #1a3948;font-size:13px}
+.userline{display:flex;align-items:center;gap:12px}.avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#174b43;color:var(--green);font-weight:850;font-size:18px;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}.profile-row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #20504d;font-size:13px}
 .profile-row:last-child{border-bottom:0}
-.footer{text-align:center;color:#688392;font-size:10px;margin:20px 4px 0;line-height:1.6}
-.toast{position:fixed;z-index:10;left:16px;right:16px;bottom:calc(90px + env(safe-area-inset-bottom));max-width:480px;margin:auto;padding:12px 14px;border:1px solid #315566;background:#102b3b;color:var(--text);border-radius:13px;font-size:12px;display:none;box-shadow:0 10px 30px #0006}
-.toast.show{display:block;animation:fade .18s}.order{background:#0b1d2b;border:1px solid #1b3a4b;border-radius:15px;padding:14px;margin-bottom:10px}
-.order-top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}.order-title{font-size:13px;font-weight:800}.order-status{font-size:10px;color:var(--green);background:#12372f;padding:5px 8px;border-radius:20px;white-space:nowrap}
+.footer{text-align:center;color:#688f89;font-size:10px;margin:20px 4px 0;line-height:1.6}
+.toast{position:fixed;z-index:10;left:16px;right:16px;bottom:calc(90px + env(safe-area-inset-bottom));max-width:480px;margin:auto;padding:12px 14px;border:1px solid #34756b;background:#103b3b;color:var(--text);border-radius:13px;font-size:12px;display:none;box-shadow:0 10px 30px #0006}
+.toast.show{display:block;animation:fade .18s}.order{background:#0b292d;border:1px solid #20504d;border-radius:15px;padding:14px;margin-bottom:10px}
+.order-top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}.order-title{font-size:13px;font-weight:800}.order-status{font-size:10px;color:var(--green);background:#123f35;padding:5px 8px;border-radius:20px;white-space:nowrap}
 .order-details{display:grid;grid-template-columns:1fr 1fr;gap:8px}.order-details div{font-size:11px;color:var(--muted)}.order-details b{display:block;color:var(--text);font-size:12px;margin-top:3px;overflow-wrap:anywhere}
-.requisite{background:#0b1d2b;border:1px solid #1b3a4b;border-radius:14px;padding:13px;margin:10px 0}
+.requisite{background:#0b292d;border:1px solid #20504d;border-radius:14px;padding:13px;margin:10px 0}
 .requisite strong{font-size:13px}.requisite p{margin:5px 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
 .formgap{display:grid;gap:10px;margin-top:14px}
 .formgap label{font-size:11px;color:var(--muted);display:block;margin:0 0 6px 2px}
-.formgap input,.formgap select{width:100%;background:#081925;border:1px solid #1a3a4a;border-radius:12px;padding:13px;color:var(--text);outline:none;font-size:14px}
+.formgap input,.formgap select{width:100%;background:#081f23;border:1px solid #20504d;border-radius:12px;padding:13px;color:var(--text);outline:none;font-size:14px}
 .payment{margin-top:14px;padding:13px;border:1px solid #26765c;background:#0d302b;border-radius:13px}
 .payment b{display:block;color:var(--green);font-size:12px;margin-bottom:7px}.payment p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5;margin:0}
 .balance-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.balance-box{background:#081925;border:1px solid #1a3a4a;border-radius:15px;padding:14px}
+.balance-box{background:#081f23;border:1px solid #20504d;border-radius:15px;padding:14px}
 .balance-box small{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}
 .balance-box strong{font-size:21px;letter-spacing:-.4px}
 .balance-box.usdt strong{color:var(--green)}.balance-box.rub strong{color:var(--blue)}
-.ledger-item{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #1a3948;font-size:12px}
+.ledger-item{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #20504d;font-size:12px}
 .ledger-item:last-child{border-bottom:0}
 .ledger-item small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 .ledger-plus{color:var(--green);font-weight:800;white-space:nowrap}.ledger-minus{color:#ff9999;font-weight:800;white-space:nowrap}
 @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(min-width:520px){.app{padding-top:30px}.card{padding:20px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <main class="app">
-<header class="top"><div class="brand"><div class="logo">N</div>NEXORA</div><div class="status"><i class="dot"></i> Онлайн</div></header>
+<header class="top">
+  <div class="brand"><div class="logo">N</div>NEXORA</div>
+  <button class="profile-open" id="openProfile" type="button" aria-label="Открыть профиль">◉</button>
+</header>
+
 <section class="page active" id="exchangePage">
-  <h1>Обмен криптовалюты<br>без лишних сложностей</h1><p class="sub">Покупка и продажа USDT за российские рубли</p>
+  <section class="hero-balance">
+    <div class="snow"></div>
+    <div class="hero-content">
+      <div class="hero-label">МОЙ БАЛАНС</div>
+      <div class="hero-amount" id="homeBalanceUsdt">— USDT</div>
+      <div class="hero-rub" id="homeBalanceRub">≈ — ₽</div>
+      <div class="hero-actions">
+        <button class="hero-action" id="heroExchange" type="button"><span>⇄</span>Обменять</button>
+        <button class="hero-action" id="heroTopup" type="button"><span>＋</span>Пополнить</button>
+      </div>
+    </div>
+  </section>
+
+  <h1>Обмен криптовалюты</h1>
+  <p class="sub">Покупка и продажа USDT за российские рубли</p>
   <section class="rates"><div class="rate"><small>Покупка USDT</small><strong class="buy">95 ₽</strong> <span>/ 1 USDT</span></div><div class="rate"><small>Продажа USDT</small><strong class="sell">86 ₽</strong> <span>/ 1 USDT</span></div></section>
   <section class="card">
     <div class="tabs"><button id="buyTab" class="active" type="button">Купить USDT</button><button id="sellTab" type="button">Продать USDT</button></div>
@@ -108,7 +140,9 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   <div class="section-title">Как это работает</div><section class="steps"><div class="step"><i>01</i><b>Выберите обмен</b><small>Покупка или продажа USDT</small></div><div class="step"><i>02</i><b>Введите сумму</b><small>Увидите расчёт сразу</small></div><div class="step"><i>03</i><b>Создайте заявку</b><small>Заявка поступит на обработку</small></div></section>
   <footer class="footer">NEXORA · Telegram Mini App<br>Заявки обрабатываются вручную</footer>
 </section>
+
 <section class="page" id="ordersPage"><h1>Мои заявки</h1><p class="sub">Ваши заявки и их текущие статусы.</p><div id="ordersList"><div class="panel empty"><div class="big">↗</div><h2>Загрузка заявок…</h2></div></div><button class="cta" id="refreshOrders" type="button" style="margin-top:4px">Обновить</button></section>
+
 <section class="page" id="requisitesPage">
   <h1>Мои реквизиты</h1><p class="sub">Добавьте реквизиты для получения рублей при продаже USDT.</p>
   <div class="panel"><h2>Добавить реквизиты</h2><p class="muted">Указывайте только данные, необходимые для перевода. Не вводите PIN, CVV или коды из SMS.</p>
@@ -124,6 +158,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   <div class="section-title">Сохранённые реквизиты</div><div id="requisitesList"><div class="panel empty"><h2>Загрузка…</h2></div></div>
   <button class="secondary" id="refreshRequisites" type="button">Обновить список</button>
 </section>
+
 <section class="page" id="profilePage">
   <h1>Профиль</h1><p class="sub">Ваш аккаунт NEXORA в Telegram</p>
   <div class="panel"><div class="userline"><div class="avatar" id="avatar">N</div><div><h2 id="profileName" style="margin:0 0 4px;font-size:16px">Гость</h2><div class="muted" id="profileTag">Откройте приложение через Telegram</div></div></div></div>
@@ -140,6 +175,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   <p class="muted">Баланс отображает внутренние записи системы и не является подтверждением фактического перевода денег.</p>
 </section>
 </main>
+
 <nav class="bottom"><div class="nav">
 <button class="active" data-page="exchangePage" type="button"><span class="ico">⇄</span><span>Обмен</span></button>
 <button data-page="ordersPage" type="button"><span class="ico">▤</span><span>Заявки</span></button>
@@ -147,6 +183,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 <button data-page="profilePage" type="button"><span class="ico">◉</span><span>Профиль</span></button>
 </div></nav>
 <div class="toast" id="toast" role="status"></div>
+
 <script>
 (() => {
   const API_URL = 'https://nexora-exchange-production.up.railway.app';
@@ -159,7 +196,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) {
     tg.ready(); tg.expand();
-    try { tg.setHeaderColor('#071522'); tg.setBackgroundColor('#071522'); } catch(e) {}
+    try { tg.setHeaderColor('#061b20'); tg.setBackgroundColor('#061b20'); } catch(e) {}
     const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
     if (user) {
       const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Пользователь Telegram';
@@ -182,6 +219,14 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       throw new Error(data.message || data.error || 'Ошибка сервера. Попробуйте позже.');
     }
     return data;
+  }
+  function setPage(page) {
+    document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));
+    document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+    window.scrollTo({top:0,behavior:'smooth'});
+    if(page==='ordersPage')loadOrders();
+    if(page==='requisitesPage')loadRequisites();
+    if(page==='profilePage')loadBalance();
   }
   function calculate() { const value = Math.max(0, Number.parseFloat(amount.value) || 0); result.value = fmt(mode === 'buy' ? value / RATE_BUY : value * RATE_SELL); }
   function setMode(next) {
@@ -243,16 +288,22 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       left.append(title,meta);const amountNode=document.createElement('div');const currency=item.currency||item.asset||'';const numeric=Number(item.amount??item.delta??item.change??0);amountNode.className=numeric>=0?'ledger-plus':'ledger-minus';amountNode.textContent=(numeric>0?'+':'')+fmt(numeric)+(currency?' '+currency:'');row.append(left,amountNode);container.appendChild(row);
     });
   }
+  function updateHomeBalance(usdt){
+    document.getElementById('homeBalanceUsdt').textContent=fmt(usdt)+' USDT';
+    document.getElementById('homeBalanceRub').textContent='≈ '+fmt(Number(usdt||0)*RATE_BUY)+' ₽';
+  }
   async function loadBalance(){
     const usdt=document.getElementById('balanceUsdt'),rub=document.getElementById('balanceRub'),history=document.getElementById('balanceHistory'),updated=document.getElementById('balanceUpdated');
-    if(!getInitData()){usdt.textContent='—';rub.textContent='—';history.textContent='Откройте приложение через Telegram.';updated.textContent='Нет авторизации Telegram.';return;}
-    usdt.textContent='…';rub.textContent='…';history.textContent='Загрузка истории…';updated.textContent='Обновляем данные…';
+    if(!getInitData()){usdt.textContent='—';rub.textContent='—';updateHomeBalance(0);history.textContent='Откройте приложение через Telegram.';updated.textContent='Нет авторизации Telegram.';return;}
+    usdt.textContent='…';rub.textContent='…';document.getElementById('homeBalanceUsdt').textContent='Загрузка…';document.getElementById('homeBalanceRub').textContent='Баланс обновляется';history.textContent='Загрузка истории…';updated.textContent='Обновляем данные…';
     try{
       const data=await api('/api/my-balance');const balance=data.balance||{};
-      usdt.textContent=fmt(balance.USDT??balance.usdt??0)+' USDT';rub.textContent=fmt(balance.RUB??balance.rub??0)+' ₽';
+      const usdtValue=Number(balance.USDT??balance.usdt??0),rubValue=Number(balance.RUB??balance.rub??0);
+      usdt.textContent=fmt(usdtValue)+' USDT';rub.textContent=fmt(rubValue)+' ₽';
+      updateHomeBalance(usdtValue);
       renderBalanceHistory(data.history||data.ledger||[]);
       updated.textContent='Обновлено: '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
-    }catch(error){usdt.textContent='—';rub.textContent='—';history.textContent=error.message;updated.textContent='Не удалось обновить баланс.';}
+    }catch(error){usdt.textContent='—';rub.textContent='—';document.getElementById('homeBalanceUsdt').textContent='— USDT';document.getElementById('homeBalanceRub').textContent='Не удалось загрузить баланс';history.textContent=error.message;updated.textContent='Не удалось обновить баланс.';}
   }
   async function createOrder(){
     if(sending)return;const value=Number.parseFloat(amount.value);
@@ -273,11 +324,12 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('refreshRequisites').addEventListener('click',loadRequisites);
   document.getElementById('requisiteForm').addEventListener('submit',addRequisite);
   document.getElementById('refreshBalance').addEventListener('click',loadBalance);
-  document.querySelectorAll('.nav button').forEach(button=>button.addEventListener('click',()=>{
-    const page=button.dataset.page;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===button));window.scrollTo({top:0,behavior:'smooth'});
-    if(page==='ordersPage')loadOrders();if(page==='requisitesPage')loadRequisites();if(page==='profilePage')loadBalance();
-  }));
+  document.getElementById('openProfile').addEventListener('click',()=>setPage('profilePage'));
+  document.getElementById('heroExchange').addEventListener('click',()=>{document.getElementById('buyTab').scrollIntoView({behavior:'smooth',block:'center'});});
+  document.getElementById('heroTopup').addEventListener('click',()=>showToast('Пополнение пока обрабатывается через заявку на покупку USDT. Используйте форму обмена ниже.'));
+  document.querySelectorAll('.nav button').forEach(button=>button.addEventListener('click',()=>setPage(button.dataset.page)));
   calculate();
+  if(getInitData())loadBalance();
 })();
 </script>
 </body>
