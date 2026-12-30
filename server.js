@@ -271,6 +271,23 @@ function orderMessage(order) {
 }
 
 // Start bot
+const APP_URL = "https://yang14114.github.io/nexora-exchange/";
+
+bot.setMyCommands([
+  { command: "start", description: "Открыть главное меню NEXORA" },
+  { command: "app", description: "Открыть приложение" },
+  { command: "help", description: "Помощь и поддержка" }
+]).catch(error => console.error("Bot commands setup error:", error.message));
+
+function mainMenuKeyboard() {
+  return {
+    inline_keyboard: [
+      [{ text: "🚀 Открыть NEXORA", web_app: { url: APP_URL } }],
+      [{ text: "🎧 Поддержка", url: "https://t.me/Juggaoff" }]
+    ]
+  };
+}
+
 bot.onText(/\/start(?:\s+(\S+))?/, (msg, match) => {
   const userId = String(msg.from?.id || msg.chat.id);
   const payload = match?.[1] || "";
@@ -280,7 +297,46 @@ bot.onText(/\/start(?:\s+(\S+))?/, (msg, match) => {
     saveFile(REFERRALS_FILE, referrals);
     bot.sendMessage(referrerId, "🎉 По вашей ссылке зарегистрировался новый пользователь NEXORA.").catch(() => {});
   }
-  bot.sendMessage(msg.chat.id, "Добро пожаловать в NEXORA! 👋\n\nОткройте приложение через кнопку меню.");
+
+  const welcome = [
+    "<b>✦ N E X O R A</b>",
+    "<i>Криптообмен • Быстро • Удобно</i>",
+    "",
+    "Добро пожаловать! 👋",
+    "Покупайте и продавайте USDT, следите за заявками и управляйте балансом в одном приложении.",
+    "",
+    "👇 <b>Выберите действие:</b>"
+  ].join("\n");
+
+  bot.sendMessage(msg.chat.id, welcome, {
+    parse_mode: "HTML",
+    reply_markup: mainMenuKeyboard(),
+    disable_web_page_preview: true
+  });
+});
+
+bot.onText(/^\/app(?:@\w+)?$/, msg => {
+  bot.sendMessage(msg.chat.id, "🚀 Открывайте NEXORA — всё для обмена и управления заявками в одном месте.", {
+    reply_markup: mainMenuKeyboard(),
+    disable_web_page_preview: true
+  });
+});
+
+bot.onText(/^\/help(?:@\w+)?$/, msg => {
+  bot.sendMessage(msg.chat.id, [
+    "<b>🛟 Помощь NEXORA</b>",
+    "",
+    "• Для обмена и просмотра баланса откройте приложение.",
+    "• По вопросам заявок и переводов обратитесь в поддержку.",
+    "",
+    "Нажмите кнопку ниже — администратор поможет вам."
+  ].join("\n"), {
+    parse_mode: "HTML",
+    reply_markup: {
+      inline_keyboard: [[{ text: "🎧 Написать в поддержку", url: "https://t.me/Juggaoff" }], [{ text: "🚀 Открыть приложение", web_app: { url: APP_URL } }]]
+    },
+    disable_web_page_preview: true
+  });
 });
 
 // Admin balance commands:
