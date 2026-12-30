@@ -869,7 +869,7 @@ app.post("/api/deposits/crypto", async (req, res) => {
 });
 
 app.post("/api/crypto-pay/webhook/:secret", (req, res) => {
-  if (!CRYPTO_PAY_API_TOKEN || !CRYPTO_PAY_WEBHOOK_SECRET) return res.sendStatus(503);
+  if (!CRYPTO_PAY_API_TOKEN) return res.sendStatus(503);
   if (req.params.secret !== CRYPTO_PAY_WEBHOOK_SECRET) return res.sendStatus(404);
   const signature = String(req.headers["crypto-pay-api-signature"] || "");
   const secret = crypto.createHash("sha256").update(CRYPTO_PAY_API_TOKEN).digest();
