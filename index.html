@@ -158,6 +158,23 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   </section>
 </section>
 
+<section class="page" id="topupPage">
+  <h1>Пополнение баланса</h1>
+  <p class="sub">Пополните внутренний баланс NEXORA через Crypto Bot.</p>
+  <section class="card">
+    <div class="field-label"><span>Сумма пополнения</span><span>Минимум 1 USDT</span></div>
+    <div class="inputbox"><input id="topupAmount" type="number" min="1" max="1000000" step="0.000001" value="10" inputmode="decimal" aria-label="Сумма пополнения"><div class="currency"><span class="coin">₮</span> USDT</div></div>
+    <div class="note"><span>ⓘ</span><div>Оплата проходит через Crypto Bot. USDT поступят на баланс NEXORA автоматически после подтверждения платежа.</div></div>
+    <button class="cta" id="createCryptoInvoice" type="button" style="margin-top:16px">Перейти к оплате</button>
+    <div id="topupResult" class="payment" style="display:none"><b>Счёт создан</b><p id="topupResultText">Оплатите счёт в Crypto Bot.</p><button class="cta" id="openCryptoInvoice" type="button" style="margin-top:12px">💎 Оплатить в Crypto Bot</button></div>
+  </section>
+  <section class="panel">
+    <h2>Как это работает</h2>
+    <p class="muted">1. Укажите сумму в USDT.<br>2. Откройте счёт в Crypto Bot и оплатите его.<br>3. После подтверждения Crypto Pay баланс обновится автоматически.</p>
+  </section>
+  <button class="secondary" id="backHomeFromTopup" type="button">← На главную</button>
+</section>
+
 <section class="page" id="exchangePage">
   <h1>Обмен криптовалюты</h1>
   <p class="sub">Покупка и продажа USDT за российские рубли</p>
@@ -422,6 +439,24 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       updated.textContent='Обновлено: '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
     }catch(error){usdt.textContent='—';rub.textContent='—';document.getElementById('homeBalanceUsdt').textContent='— USDT';document.getElementById('homeBalanceRub').textContent='Не удалось загрузить баланс';history.textContent=error.message;updated.textContent='Не удалось обновить баланс.';}
   }
+  async function createCryptoInvoice(){
+    const amount=Number(document.getElementById('topupAmount').value);
+    if(!Number.isFinite(amount)||amount<1||amount>1000000)return showToast('Укажите сумму от 1 до 1 000 000 USDT.');
+    const button=document.getElementById('createCryptoInvoice');
+    button.disabled=true;button.textContent='Создаём счёт…';
+    try{
+      const data=await api('/api/deposits/crypto',{body:{initData:getInitData(),amount:String(amount)}});
+      const result=document.getElementById('topupResult');
+      document.getElementById('topupResultText').textContent='Счёт на '+fmt(data.amount)+' USDT создан. Он действует ограниченное время. После оплаты вернитесь в приложение и обновите баланс.';
+      result.style.display='block';
+      document.getElementById('openCryptoInvoice').onclick=()=>{
+        if(tg&&tg.openLink)tg.openLink(data.payUrl);
+        else window.open(data.payUrl,'_blank','noopener');
+      };
+      showToast('Счёт создан. Перейдите к оплате в Crypto Bot.');
+    }catch(error){showToast(error.message||'Не удалось создать счёт.');}
+    finally{button.disabled=false;button.textContent='Создать новый счёт';}
+  }
   async function createOrder(){
     if(sending)return;const value=Number.parseFloat(amount.value);
     if(!Number.isFinite(value)||value<=0)return showToast('Сначала укажите корректную сумму.');
@@ -472,7 +507,9 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('openSupport').addEventListener('click',()=>setPage('supportPage'));
   document.getElementById('backHomeFromSupport').addEventListener('click',()=>setPage('homePage'));
   document.getElementById('heroExchange').addEventListener('click',()=>setPage('exchangePage'));
-  document.getElementById('heroTopup').addEventListener('click',()=>{setPage('exchangePage');setMode('buy');showToast('Чтобы пополнить баланс USDT, создайте заявку на покупку.');});
+  document.getElementById('heroTopup').addEventListener('click',()=>setPage('topupPage'));
+  document.getElementById('createCryptoInvoice').addEventListener('click',createCryptoInvoice);
+  document.getElementById('backHomeFromTopup').addEventListener('click',()=>setPage('homePage'));
   document.querySelectorAll('.nav button').forEach(button=>button.addEventListener('click',()=>setPage(button.dataset.page)));
   calculate();
   const starfield=document.getElementById("starfield");
