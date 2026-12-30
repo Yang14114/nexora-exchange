@@ -74,6 +74,15 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .formgap input,.formgap select{width:100%;background:#081925;border:1px solid #1a3a4a;border-radius:12px;padding:13px;color:var(--text);outline:none;font-size:14px}
 .payment{margin-top:14px;padding:13px;border:1px solid #26765c;background:#0d302b;border-radius:13px}
 .payment b{display:block;color:var(--green);font-size:12px;margin-bottom:7px}.payment p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5;margin:0}
+.balance-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.balance-box{background:#081925;border:1px solid #1a3a4a;border-radius:15px;padding:14px}
+.balance-box small{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}
+.balance-box strong{font-size:21px;letter-spacing:-.4px}
+.balance-box.usdt strong{color:var(--green)}.balance-box.rub strong{color:var(--blue)}
+.ledger-item{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #1a3948;font-size:12px}
+.ledger-item:last-child{border-bottom:0}
+.ledger-item small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.ledger-plus{color:var(--green);font-weight:800;white-space:nowrap}.ledger-minus{color:#ff9999;font-weight:800;white-space:nowrap}
 @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(min-width:520px){.app{padding-top:30px}.card{padding:20px}}
 </style>
@@ -81,7 +90,6 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 <body>
 <main class="app">
 <header class="top"><div class="brand"><div class="logo">N</div>NEXORA</div><div class="status"><i class="dot"></i> Онлайн</div></header>
-
 <section class="page active" id="exchangePage">
   <h1>Обмен криптовалюты<br>без лишних сложностей</h1><p class="sub">Покупка и продажа USDT за российские рубли</p>
   <section class="rates"><div class="rate"><small>Покупка USDT</small><strong class="buy">95 ₽</strong> <span>/ 1 USDT</span></div><div class="rate"><small>Продажа USDT</small><strong class="sell">86 ₽</strong> <span>/ 1 USDT</span></div></section>
@@ -93,20 +101,14 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     <div class="field-label"><span id="toLabel">Вы получаете</span><span>Расчёт по курсу</span></div>
     <div class="inputbox"><input id="result" type="text" value="100" readonly aria-label="Результат обмена"><div class="currency" id="toCurrency"><span class="coin">₮</span> USDT</div></div>
     <div class="hint"><span id="rateText">Курс: 1 USDT = 95 ₽</span><b>Курс предварительный</b></div>
-    <div id="sellRequisitePicker" style="display:none;margin-bottom:13px">
-      <div class="field-label"><span>Куда отправить рубли</span></div>
-      <div class="inputbox"><select id="sellRequisite" aria-label="Реквизиты для получения выплаты"><option value="">Загрузка реквизитов…</option></select></div>
-      <p class="muted" style="margin:7px 2px 0">Выберите реквизиты, на которые отправить выплату.</p>
-    </div>
+    <div id="sellRequisitePicker" style="display:none;margin-bottom:13px"><div class="field-label"><span>Куда отправить рубли</span></div><div class="inputbox"><select id="sellRequisite" aria-label="Реквизиты для получения выплаты"><option value="">Загрузка реквизитов…</option></select></div><p class="muted" style="margin:7px 2px 0">Выберите реквизиты, на которые отправить выплату.</p></div>
     <button class="cta" id="mainBtn" type="button">Купить USDT</button>
     <div class="note"><span>ⓘ</span><div>Заявка будет отправлена администратору для ручной обработки. Автоматические переводы пока не подключены.</div></div>
   </section>
   <div class="section-title">Как это работает</div><section class="steps"><div class="step"><i>01</i><b>Выберите обмен</b><small>Покупка или продажа USDT</small></div><div class="step"><i>02</i><b>Введите сумму</b><small>Увидите расчёт сразу</small></div><div class="step"><i>03</i><b>Создайте заявку</b><small>Заявка поступит на обработку</small></div></section>
   <footer class="footer">NEXORA · Telegram Mini App<br>Заявки обрабатываются вручную</footer>
 </section>
-
 <section class="page" id="ordersPage"><h1>Мои заявки</h1><p class="sub">Ваши заявки и их текущие статусы.</p><div id="ordersList"><div class="panel empty"><div class="big">↗</div><h2>Загрузка заявок…</h2></div></div><button class="cta" id="refreshOrders" type="button" style="margin-top:4px">Обновить</button></section>
-
 <section class="page" id="requisitesPage">
   <h1>Мои реквизиты</h1><p class="sub">Добавьте реквизиты для получения рублей при продаже USDT.</p>
   <div class="panel"><h2>Добавить реквизиты</h2><p class="muted">Указывайте только данные, необходимые для перевода. Не вводите PIN, CVV или коды из SMS.</p>
@@ -119,14 +121,25 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       <button class="cta" id="saveRequisite" type="submit">Сохранить реквизиты</button>
     </form>
   </div>
-  <div class="section-title">Сохранённые реквизиты</div>
-  <div id="requisitesList"><div class="panel empty"><h2>Загрузка…</h2></div></div>
+  <div class="section-title">Сохранённые реквизиты</div><div id="requisitesList"><div class="panel empty"><h2>Загрузка…</h2></div></div>
   <button class="secondary" id="refreshRequisites" type="button">Обновить список</button>
 </section>
-
-<section class="page" id="profilePage"><h1>Профиль</h1><p class="sub">Ваш аккаунт NEXORA в Telegram</p><div class="panel"><div class="userline"><div class="avatar" id="avatar">N</div><div><h2 id="profileName" style="margin:0 0 4px;font-size:16px">Гость</h2><div class="muted" id="profileTag">Откройте приложение через Telegram</div></div></div></div><div class="panel"><div class="profile-row"><span>Платформа</span><b>Telegram Mini App</b></div><div class="profile-row"><span>Статус</span><b style="color:var(--green)">Активен</b></div><div class="profile-row"><span>Баланс</span><b>Не подключён</b></div></div><p class="muted">Данные профиля проверяются сервером Telegram перед созданием заявки.</p></section>
+<section class="page" id="profilePage">
+  <h1>Профиль</h1><p class="sub">Ваш аккаунт NEXORA в Telegram</p>
+  <div class="panel"><div class="userline"><div class="avatar" id="avatar">N</div><div><h2 id="profileName" style="margin:0 0 4px;font-size:16px">Гость</h2><div class="muted" id="profileTag">Откройте приложение через Telegram</div></div></div></div>
+  <div class="panel"><h2>Мой баланс</h2><p class="muted">Текущие доступные средства в системе NEXORA.</p>
+    <div class="balance-grid">
+      <div class="balance-box usdt"><small>Баланс USDT</small><strong id="balanceUsdt">—</strong></div>
+      <div class="balance-box rub"><small>Баланс RUB</small><strong id="balanceRub">—</strong></div>
+    </div>
+    <p class="muted" id="balanceUpdated" style="margin:12px 1px 0">Баланс ещё не загружен.</p>
+    <button class="secondary" id="refreshBalance" type="button">Обновить баланс</button>
+  </div>
+  <div class="panel"><h2>История баланса</h2><div id="balanceHistory" class="muted" style="margin-top:10px">Загрузка истории…</div></div>
+  <div class="panel"><div class="profile-row"><span>Платформа</span><b>Telegram Mini App</b></div><div class="profile-row"><span>Статус</span><b style="color:var(--green)">Активен</b></div></div>
+  <p class="muted">Баланс отображает внутренние записи системы и не является подтверждением фактического перевода денег.</p>
+</section>
 </main>
-
 <nav class="bottom"><div class="nav">
 <button class="active" data-page="exchangePage" type="button"><span class="ico">⇄</span><span>Обмен</span></button>
 <button data-page="ordersPage" type="button"><span class="ico">▤</span><span>Заявки</span></button>
@@ -134,22 +147,16 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 <button data-page="profilePage" type="button"><span class="ico">◉</span><span>Профиль</span></button>
 </div></nav>
 <div class="toast" id="toast" role="status"></div>
-
 <script>
 (() => {
   const API_URL = 'https://nexora-exchange-production.up.railway.app';
   const RATE_BUY = 95, RATE_SELL = 86;
-  const amount = document.getElementById('amount');
-  const result = document.getElementById('result');
-  const toast = document.getElementById('toast');
-  const mainBtn = document.getElementById('mainBtn');
-  const ordersList = document.getElementById('ordersList');
-  const requisitesList = document.getElementById('requisitesList');
-  const sellPicker = document.getElementById('sellRequisitePicker');
-  const sellSelect = document.getElementById('sellRequisite');
+  const amount = document.getElementById('amount'), result = document.getElementById('result');
+  const toast = document.getElementById('toast'), mainBtn = document.getElementById('mainBtn');
+  const ordersList = document.getElementById('ordersList'), requisitesList = document.getElementById('requisitesList');
+  const sellPicker = document.getElementById('sellRequisitePicker'), sellSelect = document.getElementById('sellRequisite');
   let mode = 'buy', toastTimer, sending = false, savedRequisites = [];
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
-
   if (tg) {
     tg.ready(); tg.expand();
     try { tg.setHeaderColor('#071522'); tg.setBackgroundColor('#071522'); } catch(e) {}
@@ -163,19 +170,12 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       else avatar.textContent = (user.first_name || 'N').slice(0,1).toUpperCase();
     }
   }
-
   function fmt(n) { return Number.isFinite(Number(n)) ? Number(n).toLocaleString('ru-RU', {maximumFractionDigits:6}) : '0'; }
   function showToast(message) { toast.textContent = message; toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 3500); }
   function getInitData() { return tg && tg.initData ? tg.initData : ''; }
-
   async function api(endpoint, options = {}) {
-    const response = await fetch(API_URL + endpoint, {
-      method: options.method || 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: options.body === undefined ? JSON.stringify({initData:getInitData()}) : JSON.stringify(options.body)
-    });
-    let data = {};
-    try { data = await response.json(); } catch(e) {}
+    const response = await fetch(API_URL + endpoint, {method: options.method || 'POST',headers: {'Content-Type':'application/json'},body: options.body === undefined ? JSON.stringify({initData:getInitData()}) : JSON.stringify(options.body)});
+    let data = {}; try { data = await response.json(); } catch(e) {}
     if (!response.ok) {
       if (response.status === 401) throw new Error('Не удалось подтвердить Telegram. Закройте приложение и откройте его заново через бота.');
       if (data.error === 'requisite_required') throw new Error('Сначала добавьте реквизиты в разделе «Реквизиты».');
@@ -183,206 +183,100 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     }
     return data;
   }
-
-  function calculate() {
-    const value = Math.max(0, Number.parseFloat(amount.value) || 0);
-    result.value = fmt(mode === 'buy' ? value / RATE_BUY : value * RATE_SELL);
-  }
-
+  function calculate() { const value = Math.max(0, Number.parseFloat(amount.value) || 0); result.value = fmt(mode === 'buy' ? value / RATE_BUY : value * RATE_SELL); }
   function setMode(next) {
     mode = next;
-    document.getElementById('buyTab').classList.toggle('active', mode === 'buy');
-    document.getElementById('sellTab').classList.toggle('active', mode === 'sell');
+    document.getElementById('buyTab').classList.toggle('active', mode === 'buy'); document.getElementById('sellTab').classList.toggle('active', mode === 'sell');
     if (mode === 'buy') {
-      document.getElementById('fromHint').textContent = 'Сумма в рублях';
-      document.getElementById('fromCurrency').innerHTML = '<span class="coin">₽</span> RUB';
-      document.getElementById('toCurrency').innerHTML = '<span class="coin">₮</span> USDT';
-      document.getElementById('rateText').textContent = 'Курс: 1 USDT = 95 ₽';
-      mainBtn.textContent = 'Купить USDT'; amount.value = '9500'; sellPicker.style.display = 'none';
+      document.getElementById('fromHint').textContent = 'Сумма в рублях'; document.getElementById('fromCurrency').innerHTML = '<span class="coin">₽</span> RUB'; document.getElementById('toCurrency').innerHTML = '<span class="coin">₮</span> USDT'; document.getElementById('rateText').textContent = 'Курс: 1 USDT = 95 ₽'; mainBtn.textContent = 'Купить USDT'; amount.value = '9500'; sellPicker.style.display = 'none';
     } else {
-      document.getElementById('fromHint').textContent = 'Сумма в USDT';
-      document.getElementById('fromCurrency').innerHTML = '<span class="coin">₮</span> USDT';
-      document.getElementById('toCurrency').innerHTML = '<span class="coin">₽</span> RUB';
-      document.getElementById('rateText').textContent = 'Курс: 1 USDT = 86 ₽';
-      mainBtn.textContent = 'Продать USDT'; amount.value = '100'; sellPicker.style.display = 'block';
-      loadRequisites();
+      document.getElementById('fromHint').textContent = 'Сумма в USDT'; document.getElementById('fromCurrency').innerHTML = '<span class="coin">₮</span> USDT'; document.getElementById('toCurrency').innerHTML = '<span class="coin">₽</span> RUB'; document.getElementById('rateText').textContent = 'Курс: 1 USDT = 86 ₽'; mainBtn.textContent = 'Продать USDT'; amount.value = '100'; sellPicker.style.display = 'block'; loadRequisites();
     }
     calculate();
   }
-
-  function statusLabel(status) {
-    const labels = {new:'Новая',processing:'В обработке',awaiting_payment:'Ожидает оплаты',completed:'Выполнена',rejected:'Отклонена',cancelled:'Отменена'};
-    return labels[status] || status || 'Неизвестно';
-  }
-
+  function statusLabel(status) { const labels={new:'Новая',processing:'В обработке',awaiting_payment:'Ожидает оплаты',completed:'Выполнена',rejected:'Отклонена',cancelled:'Отменена'}; return labels[status] || status || 'Неизвестно'; }
   function renderOrders(items) {
     ordersList.replaceChildren();
-    if (!items.length) {
-      const empty = document.createElement('div'); empty.className = 'panel empty';
-      empty.innerHTML = '<div class="big">↗</div><h2>Пока заявок нет</h2><p class="muted">Создайте заявку на обмен — она появится здесь.</p>';
-      ordersList.appendChild(empty); return;
-    }
+    if (!items.length) { const empty=document.createElement('div'); empty.className='panel empty'; empty.innerHTML='<div class="big">↗</div><h2>Пока заявок нет</h2><p class="muted">Создайте заявку на обмен — она появится здесь.</p>'; ordersList.appendChild(empty); return; }
     items.forEach(order => {
-      const card = document.createElement('article'); card.className = 'order';
-      const top = document.createElement('div'); top.className = 'order-top';
-      const title = document.createElement('div'); title.className = 'order-title'; title.textContent = order.direction === 'buy' ? 'Покупка USDT' : 'Продажа USDT';
-      const status = document.createElement('span'); status.className = 'order-status'; status.textContent = statusLabel(order.status);
-      top.append(title,status); card.appendChild(top);
-      const details = document.createElement('div'); details.className = 'order-details';
-      const rows = [
-        ['Номер заявки', String(order.id || '').slice(0,8)],
-        ['Вы отдаёте', fmt(order.amount) + (order.direction === 'buy' ? ' RUB' : ' USDT')],
-        ['Расчёт', fmt(order.result) + (order.direction === 'buy' ? ' USDT' : ' RUB')],
-        ['Курс', '1 USDT = ' + order.rate + ' RUB'],
-        ['Дата', order.createdAt ? new Date(order.createdAt).toLocaleString('ru-RU') : '—']
-      ];
-      rows.forEach(([label,value]) => { const cell=document.createElement('div'); const name=document.createElement('span'); name.textContent=label; const val=document.createElement('b'); val.textContent=value; cell.append(name,val); details.appendChild(cell); });
+      const card=document.createElement('article'); card.className='order'; const top=document.createElement('div'); top.className='order-top';
+      const title=document.createElement('div'); title.className='order-title'; title.textContent=order.direction==='buy'?'Покупка USDT':'Продажа USDT';
+      const status=document.createElement('span'); status.className='order-status'; status.textContent=statusLabel(order.status); top.append(title,status); card.appendChild(top);
+      const details=document.createElement('div'); details.className='order-details';
+      [['Номер заявки',String(order.id||'').slice(0,8)],['Вы отдаёте',fmt(order.amount)+(order.direction==='buy'?' RUB':' USDT')],['Расчёт',fmt(order.result)+(order.direction==='buy'?' USDT':' RUB')],['Курс','1 USDT = '+order.rate+' RUB'],['Дата',order.createdAt?new Date(order.createdAt).toLocaleString('ru-RU'):'—']].forEach(([label,value])=>{const cell=document.createElement('div');const name=document.createElement('span');name.textContent=label;const val=document.createElement('b');val.textContent=value;cell.append(name,val);details.appendChild(cell);});
       card.appendChild(details);
-      if (order.paymentDetails) {
-        const payment = document.createElement('div'); payment.className = 'payment';
-        const heading = document.createElement('b'); heading.textContent = '💳 Реквизиты для оплаты';
-        const text = document.createElement('p'); text.textContent = order.paymentDetails;
-        payment.append(heading,text); card.appendChild(payment);
-      }
-      if (order.direction === 'sell' && order.clientRequisites) {
-        const r = order.clientRequisites;
-        const info = document.createElement('div'); info.className = 'payment';
-        const heading = document.createElement('b'); heading.textContent = 'Ваши реквизиты для выплаты';
-        const text = document.createElement('p');
-        text.textContent = [r.bank, r.account, r.recipient].filter(Boolean).join('\\n');
-        info.append(heading,text); card.appendChild(info);
-      }
+      if(order.paymentDetails){const payment=document.createElement('div');payment.className='payment';const heading=document.createElement('b');heading.textContent='💳 Реквизиты для оплаты';const text=document.createElement('p');text.textContent=order.paymentDetails;payment.append(heading,text);card.appendChild(payment);}
+      if(order.direction==='sell'&&order.clientRequisites){const r=order.clientRequisites;const info=document.createElement('div');info.className='payment';const heading=document.createElement('b');heading.textContent='Ваши реквизиты для выплаты';const text=document.createElement('p');text.textContent=[r.bank,r.account,r.recipient].filter(Boolean).join('\n');info.append(heading,text);card.appendChild(info);}
       ordersList.appendChild(card);
     });
   }
-
   async function loadOrders() {
-    if (!getInitData()) { ordersList.innerHTML = '<div class="panel empty"><div class="big">ⓘ</div><h2>Откройте через Telegram</h2><p class="muted">Для просмотра заявок нужна авторизация Telegram.</p></div>'; return; }
-    ordersList.innerHTML = '<div class="panel empty"><h2>Загрузка заявок…</h2></div>';
-    try { const data = await api('/api/my-orders'); renderOrders(Array.isArray(data.orders) ? data.orders : []); }
-    catch(error) { showError(ordersList, error.message); }
+    if(!getInitData()){ordersList.innerHTML='<div class="panel empty"><div class="big">ⓘ</div><h2>Откройте через Telegram</h2><p class="muted">Для просмотра заявок нужна авторизация Telegram.</p></div>';return;}
+    ordersList.innerHTML='<div class="panel empty"><h2>Загрузка заявок…</h2></div>';
+    try{const data=await api('/api/my-orders');renderOrders(Array.isArray(data.orders)?data.orders:[]);}catch(error){showError(ordersList,error.message);}
   }
-
-  function showError(container, message) {
-    container.replaceChildren();
-    const box=document.createElement('div'); box.className='panel empty';
-    const h=document.createElement('h2'); h.textContent='Не удалось загрузить данные';
-    const p=document.createElement('p'); p.className='muted'; p.textContent=message;
-    box.append(h,p); container.appendChild(box);
-  }
-
+  function showError(container,message){container.replaceChildren();const box=document.createElement('div');box.className='panel empty';const h=document.createElement('h2');h.textContent='Не удалось загрузить данные';const p=document.createElement('p');p.className='muted';p.textContent=message;box.append(h,p);container.appendChild(box);}
   function renderRequisites(items) {
-    savedRequisites = Array.isArray(items) ? items : [];
-    requisitesList.replaceChildren();
-    sellSelect.replaceChildren();
-    if (!savedRequisites.length) {
-      const empty=document.createElement('div'); empty.className='panel empty';
-      empty.innerHTML='<div class="big">▣</div><h2>Реквизитов пока нет</h2><p class="muted">Добавьте реквизиты выше, чтобы использовать их при продаже USDT.</p>';
-      requisitesList.appendChild(empty);
-      const option=document.createElement('option'); option.value=''; option.textContent='Сначала добавьте реквизиты'; sellSelect.appendChild(option);
-      return;
-    }
-    const placeholder=document.createElement('option'); placeholder.value=''; placeholder.textContent='Выберите реквизиты'; sellSelect.appendChild(placeholder);
-    savedRequisites.forEach(r => {
-      const label = r.label || r.bank + ' · ' + (r.type === 'phone' ? 'СБП' : r.type === 'account' ? 'Счёт' : 'Карта');
-      const option=document.createElement('option'); option.value=r.id; option.textContent=label + ' · ' + r.account.slice(-4); sellSelect.appendChild(option);
-      const card=document.createElement('article'); card.className='requisite';
-      const strong=document.createElement('strong'); strong.textContent=label;
-      const p1=document.createElement('p'); p1.textContent='Банк: ' + r.bank;
-      const p2=document.createElement('p'); p2.textContent='Реквизит: ' + r.account;
-      const p3=document.createElement('p'); p3.textContent='Получатель: ' + r.recipient;
-      const del=document.createElement('button'); del.className='secondary danger'; del.type='button'; del.textContent='Удалить';
-      del.addEventListener('click', () => deleteRequisite(r.id));
-      card.append(strong,p1,p2,p3,del); requisitesList.appendChild(card);
+    savedRequisites=Array.isArray(items)?items:[];requisitesList.replaceChildren();sellSelect.replaceChildren();
+    if(!savedRequisites.length){const empty=document.createElement('div');empty.className='panel empty';empty.innerHTML='<div class="big">▣</div><h2>Реквизитов пока нет</h2><p class="muted">Добавьте реквизиты выше, чтобы использовать их при продаже USDT.</p>';requisitesList.appendChild(empty);const option=document.createElement('option');option.value='';option.textContent='Сначала добавьте реквизиты';sellSelect.appendChild(option);return;}
+    const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Выберите реквизиты';sellSelect.appendChild(placeholder);
+    savedRequisites.forEach(r=>{const label=r.label||r.bank+' · '+(r.type==='phone'?'СБП':r.type==='account'?'Счёт':'Карта');const option=document.createElement('option');option.value=r.id;option.textContent=label+' · '+String(r.account||'').slice(-4);sellSelect.appendChild(option);
+      const card=document.createElement('article');card.className='requisite';const strong=document.createElement('strong');strong.textContent=label;const p1=document.createElement('p');p1.textContent='Банк: '+r.bank;const p2=document.createElement('p');p2.textContent='Реквизит: '+r.account;const p3=document.createElement('p');p3.textContent='Получатель: '+r.recipient;const del=document.createElement('button');del.className='secondary danger';del.type='button';del.textContent='Удалить';del.addEventListener('click',()=>deleteRequisite(r.id));card.append(strong,p1,p2,p3,del);requisitesList.appendChild(card);
     });
   }
-
-  async function loadRequisites() {
-    if (!getInitData()) { showError(requisitesList, 'Откройте приложение через Telegram.'); return; }
-    requisitesList.innerHTML='<div class="panel empty"><h2>Загрузка реквизитов…</h2></div>';
-    try {
-      const data=await api('/api/my-requisites');
-      renderRequisites(data.requisites || []);
-    } catch(error) { showError(requisitesList,error.message); }
+  async function loadRequisites(){if(!getInitData()){showError(requisitesList,'Откройте приложение через Telegram.');return;}requisitesList.innerHTML='<div class="panel empty"><h2>Загрузка реквизитов…</h2></div>';try{const data=await api('/api/my-requisites');renderRequisites(data.requisites||[]);}catch(error){showError(requisitesList,error.message);}}
+  async function addRequisite(event){
+    event.preventDefault();if(!getInitData())return showToast('Откройте приложение через Telegram.');
+    const body={initData:getInitData(),type:document.getElementById('reqType').value,bank:document.getElementById('reqBank').value.trim(),account:document.getElementById('reqAccount').value.trim(),recipient:document.getElementById('reqRecipient').value.trim(),label:document.getElementById('reqLabel').value.trim()};
+    const button=document.getElementById('saveRequisite');button.disabled=true;button.textContent='Сохраняем…';
+    try{await api('/api/requisites',{body});document.getElementById('requisiteForm').reset();showToast('Реквизиты сохранены.');await loadRequisites();}catch(error){showToast(error.message);}finally{button.disabled=false;button.textContent='Сохранить реквизиты';}
   }
-
-  async function addRequisite(event) {
-    event.preventDefault();
-    if (!getInitData()) return showToast('Откройте приложение через Telegram.');
-    const body = {
-      initData:getInitData(),
-      type:document.getElementById('reqType').value,
-      bank:document.getElementById('reqBank').value.trim(),
-      account:document.getElementById('reqAccount').value.trim(),
-      recipient:document.getElementById('reqRecipient').value.trim(),
-      label:document.getElementById('reqLabel').value.trim()
-    };
-    const button=document.getElementById('saveRequisite');
-    button.disabled=true; button.textContent='Сохраняем…';
-    try {
-      await api('/api/requisites',{body});
-      document.getElementById('requisiteForm').reset();
-      showToast('Реквизиты сохранены.');
-      await loadRequisites();
-    } catch(error) { showToast(error.message); }
-    finally { button.disabled=false; button.textContent='Сохранить реквизиты'; }
+  async function deleteRequisite(id){if(tg&&tg.showConfirm){tg.showConfirm('Удалить эти реквизиты?',async confirmed=>{if(confirmed)await performDelete(id);});}else if(confirm('Удалить эти реквизиты?'))await performDelete(id);}
+  async function performDelete(id){try{await api('/api/requisites/'+encodeURIComponent(id),{method:'DELETE',body:{initData:getInitData()}});showToast('Реквизиты удалены.');await loadRequisites();}catch(error){showToast(error.message);}}
+  function renderBalanceHistory(items){
+    const container=document.getElementById('balanceHistory');container.replaceChildren();
+    if(!Array.isArray(items)||!items.length){container.textContent='Операций пока нет.';return;}
+    items.slice().reverse().slice(0,30).forEach(item=>{
+      const row=document.createElement('div');row.className='ledger-item';const left=document.createElement('div');const title=document.createElement('strong');
+      const kind=item.type||item.action||item.reason||'Операция';title.textContent=String(kind).replaceAll('_',' ');const meta=document.createElement('small');
+      const date=item.createdAt||item.timestamp||item.date;meta.textContent=date?(isNaN(Number(date))?new Date(date).toLocaleString('ru-RU'):new Date(Number(date)).toLocaleString('ru-RU')):'';
+      left.append(title,meta);const amountNode=document.createElement('div');const currency=item.currency||item.asset||'';const numeric=Number(item.amount??item.delta??item.change??0);amountNode.className=numeric>=0?'ledger-plus':'ledger-minus';amountNode.textContent=(numeric>0?'+':'')+fmt(numeric)+(currency?' '+currency:'');row.append(left,amountNode);container.appendChild(row);
+    });
   }
-
-  async function deleteRequisite(id) {
-    if (tg && tg.showConfirm) {
-      tg.showConfirm('Удалить эти реквизиты?', async confirmed => { if (confirmed) await performDelete(id); });
-    } else if (confirm('Удалить эти реквизиты?')) {
-      await performDelete(id);
-    }
+  async function loadBalance(){
+    const usdt=document.getElementById('balanceUsdt'),rub=document.getElementById('balanceRub'),history=document.getElementById('balanceHistory'),updated=document.getElementById('balanceUpdated');
+    if(!getInitData()){usdt.textContent='—';rub.textContent='—';history.textContent='Откройте приложение через Telegram.';updated.textContent='Нет авторизации Telegram.';return;}
+    usdt.textContent='…';rub.textContent='…';history.textContent='Загрузка истории…';updated.textContent='Обновляем данные…';
+    try{
+      const data=await api('/api/my-balance');const balance=data.balance||{};
+      usdt.textContent=fmt(balance.USDT??balance.usdt??0)+' USDT';rub.textContent=fmt(balance.RUB??balance.rub??0)+' ₽';
+      renderBalanceHistory(data.history||data.ledger||[]);
+      updated.textContent='Обновлено: '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+    }catch(error){usdt.textContent='—';rub.textContent='—';history.textContent=error.message;updated.textContent='Не удалось обновить баланс.';}
   }
-
-  async function performDelete(id) {
-    try {
-      await api('/api/requisites/' + encodeURIComponent(id),{method:'DELETE',body:{initData:getInitData()}});
-      showToast('Реквизиты удалены.');
-      await loadRequisites();
-    } catch(error) { showToast(error.message); }
-  }
-
-  async function createOrder() {
-    if (sending) return;
-    const value = Number.parseFloat(amount.value);
-    if (!Number.isFinite(value) || value <= 0) return showToast('Сначала укажите корректную сумму.');
-    if (!getInitData()) return showToast('Откройте NEXORA через Telegram, чтобы создать заявку.');
-    if (mode === 'buy' && (value < 100 || value > 10000000)) return showToast('Для покупки укажите от 100 до 10 000 000 RUB.');
-    if (mode === 'sell' && (value < 10 || value > 100000)) return showToast('Для продажи укажите от 10 до 100 000 USDT.');
+  async function createOrder(){
+    if(sending)return;const value=Number.parseFloat(amount.value);
+    if(!Number.isFinite(value)||value<=0)return showToast('Сначала укажите корректную сумму.');
+    if(!getInitData())return showToast('Откройте NEXORA через Telegram, чтобы создать заявку.');
+    if(mode==='buy'&&(value<100||value>10000000))return showToast('Для покупки укажите от 100 до 10 000 000 RUB.');
+    if(mode==='sell'&&(value<10||value>100000))return showToast('Для продажи укажите от 10 до 100 000 USDT.');
     const body={initData:getInitData(),direction:mode,amount:value};
-    if (mode === 'sell') {
-      if (!savedRequisites.length) return showToast('Сначала добавьте реквизиты в разделе «Реквизиты».');
-      if (!sellSelect.value) return showToast('Выберите реквизиты для получения выплаты.');
-      body.requisiteId=sellSelect.value;
-    }
-    sending=true; mainBtn.disabled=true; mainBtn.textContent='Отправляем…';
-    try {
-      const data=await api('/api/orders',{body});
-      showToast('Заявка создана! Номер: ' + String(data.order.id).slice(0,8));
-      await loadOrders();
-    } catch(error) { showToast(error.message || 'Не удалось создать заявку.'); }
-    finally { sending=false; mainBtn.disabled=false; mainBtn.textContent=mode==='buy'?'Купить USDT':'Продать USDT'; }
+    if(mode==='sell'){if(!savedRequisites.length)return showToast('Сначала добавьте реквизиты в разделе «Реквизиты».');if(!sellSelect.value)return showToast('Выберите реквизиты для получения выплаты.');body.requisiteId=sellSelect.value;}
+    sending=true;mainBtn.disabled=true;mainBtn.textContent='Отправляем…';
+    try{const data=await api('/api/orders',{body});showToast('Заявка создана! Номер: '+String(data.order.id).slice(0,8));await loadOrders();}catch(error){showToast(error.message||'Не удалось создать заявку.');}
+    finally{sending=false;mainBtn.disabled=false;mainBtn.textContent=mode==='buy'?'Купить USDT':'Продать USDT';}
   }
-
   document.getElementById('buyTab').addEventListener('click',()=>setMode('buy'));
   document.getElementById('sellTab').addEventListener('click',()=>setMode('sell'));
-  amount.addEventListener('input',calculate);
-  mainBtn.addEventListener('click',createOrder);
+  amount.addEventListener('input',calculate);mainBtn.addEventListener('click',createOrder);
   document.getElementById('refreshOrders').addEventListener('click',loadOrders);
   document.getElementById('refreshRequisites').addEventListener('click',loadRequisites);
   document.getElementById('requisiteForm').addEventListener('submit',addRequisite);
-
+  document.getElementById('refreshBalance').addEventListener('click',loadBalance);
   document.querySelectorAll('.nav button').forEach(button=>button.addEventListener('click',()=>{
-    const page=button.dataset.page;
-    document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));
-    document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===button));
-    window.scrollTo({top:0,behavior:'smooth'});
-    if(page==='ordersPage') loadOrders();
-    if(page==='requisitesPage') loadRequisites();
+    const page=button.dataset.page;document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b===button));window.scrollTo({top:0,behavior:'smooth'});
+    if(page==='ordersPage')loadOrders();if(page==='requisitesPage')loadRequisites();if(page==='profilePage')loadBalance();
   }));
-
   calculate();
 })();
 </script>
