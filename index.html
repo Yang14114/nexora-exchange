@@ -1,1 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#071522">
+<title>NEXORA — Telegram Mini App</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#071522;--panel:#0d2030;--panel2:#10283a;--line:#1b3a4b;--text:#edf7f8;--muted:#8ba5b3;--green:#32e6a1;--green2:#11b981;--blue:#43b7e8;--danger:#ff7777}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--bg);color-scheme:dark}
+body{margin:0;background:radial-gradient(ellipse at 80% -10%,#123b4a 0,transparent 42%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;min-height:100dvh;padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+button,input{font:inherit}
+button{cursor:pointer}
+.app{max-width:520px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px 24px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:1.6px;font-size:19px}
+.logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(145deg,#38edac,#087e78);display:grid;place-items:center;color:#05251f;font-weight:950;font-size:20px;box-shadow:0 6px 24px #18c99438}
+.status{font-size:11px;color:var(--green);border:1px solid #1e765b;background:#0d302b;padding:7px 10px;border-radius:20px;display:flex;align-items:center;gap:6px}
+.dot{width:6px;height:6px;background:var(--green);border-radius:50%;box-shadow:0 0 9px var(--green)}
+.page{display:none;animation:fade .18s ease}.page.active{display:block}
+h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 20px;line-height:1.45}
+.rates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.rate{background:linear-gradient(145deg,#102b3b,#0c1e2c);border:1px solid var(--line);border-radius:16px;padding:14px}
+.rate small{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}
+.rate strong{font-size:22px;letter-spacing:-.5px}.rate span{font-size:11px;color:var(--muted);font-weight:500}
+.buy{color:var(--green)}.sell{color:var(--blue)}
+.card{background:linear-gradient(160deg,#102638,#0b1c2a);border:1px solid #1a3b4d;border-radius:22px;padding:17px;box-shadow:0 18px 50px #0003}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#081824;border:1px solid #173344;border-radius:13px;padding:4px;gap:4px;margin-bottom:18px}
+.tabs button{border:0;border-radius:10px;padding:12px 6px;color:var(--muted);background:transparent;font-size:13px;font-weight:750}
+.tabs button.active{background:#173a3b;color:var(--green);box-shadow:0 3px 12px #0003}
+.field-label{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin:0 2px 8px}
+.inputbox{display:flex;align-items:center;background:#081925;border:1px solid #1a3a4a;border-radius:14px;padding:12px 13px;transition:.2s}
+.inputbox:focus-within{border-color:#2acb98;box-shadow:0 0 0 3px #32e6a114}
+.inputbox input{width:100%;min-width:0;background:transparent;border:0;outline:0;color:var(--text);font-size:22px;font-weight:750}
+.currency{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:13px;font-weight:750}
+.coin{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:#173e4a;color:#43d9b2;font-size:11px}
+.rub .coin{background:#193a55;color:#77c9f4}
+.swap{height:34px;width:34px;margin:9px auto;display:grid;place-items:center;border:1px solid #245064;background:#102d3c;color:var(--green);border-radius:11px;font-size:18px;transform:rotate(90deg)}
+.hint{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin:8px 2px 15px}
+.hint b{color:#d8e9ed;font-weight:600;text-align:right}
+.cta{width:100%;border:0;border-radius:14px;background:linear-gradient(100deg,#35e7a5,#18bf98);color:#06251f;font-weight:850;padding:15px;font-size:14px;box-shadow:0 8px 24px #20d49a2b}
+.cta:active{transform:scale(.985);filter:brightness(.95)}
+.note{display:flex;gap:9px;align-items:flex-start;color:var(--muted);font-size:11px;line-height:1.5;margin:13px 3px 0}
+.note span{color:var(--green);font-size:14px}
+.section-title{font-size:14px;font-weight:780;margin:22px 2px 11px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.step{background:#0b1d2b;border:1px solid #173446;border-radius:14px;padding:11px 9px}
+.step i{font-style:normal;color:var(--green);font-size:17px}
+.step b{display:block;font-size:11px;margin:7px 0 4px}
+.step small{display:block;color:var(--muted);font-size:10px;line-height:1.35}
+.bottom{position:fixed;z-index:4;bottom:0;left:0;right:0;padding:9px 12px calc(9px + env(safe-area-inset-bottom));background:#081722ed;border-top:1px solid #1b3948;backdrop-filter:blur(16px)}
+.nav{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.nav button{border:0;background:transparent;color:#77919f;border-radius:12px;padding:7px 4px 5px;font-size:10px;font-weight:650;display:grid;justify-items:center;gap:4px}
+.nav button .ico{font-size:19px;line-height:1.1}
+.nav button.active{color:var(--green);background:#12312f}
+.panel{background:linear-gradient(160deg,#102638,#0b1c2a);border:1px solid #1a3b4d;border-radius:19px;padding:17px;margin-bottom:12px}
+.panel h2{font-size:16px;margin:0 0 7px}
+.muted{color:var(--muted);font-size:12px;line-height:1.5}
+.empty{padding:30px 15px;text-align:center}
+.empty .big{font-size:32px;margin-bottom:12px}
+.userline{display:flex;align-items:center;gap:12px}
+.avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#174b48;color:var(--green);font-weight:850;font-size:18px;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+.profile-row{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #1a3948;font-size:13px}
+.profile-row:last-child{border-bottom:0}
+.profile-row span:first-child{color:var(--muted)}
+.footer{text-align:center;color:#688392;font-size:10px;margin:20px 4px 0;line-height:1.6}
+.toast{position:fixed;z-index:10;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:480px;margin:auto;padding:12px 14px;border:1px solid #315566;background:#102b3b;color:var(--text);border-radius:13px;font-size:12px;display:none;box-shadow:0 10px 30px #0006}
+.toast.show{display:block;animation:fade .18s}
+@keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(min-width:520px){.app{padding-top:30px}.card{padding:20px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header class="top">
+  <div class="brand"><div class="logo">N</div>NEXORA</div>
+  <div class="status"><i class="dot"></i> Онлайн</div>
+</header>
+
+<section class="page active" id="exchangePage">
+  <h1>Обмен криптовалюты<br>без лишних сложностей</h1>
+  <p class="sub">Покупка и продажа USDT за российские рубли</p>
+  <section class="rates">
+    <div class="rate"><small>Покупка USDT</small><strong class="buy">95 ₽</strong> <span>/ 1 USDT</span></div>
+    <div class="rate"><small>Продажа USDT</small><strong class="sell">86 ₽</strong> <span>/ 1 USDT</span></div>
+  </section>
+  <section class="card">
+    <div class="tabs">
+      <button id="buyTab" class="active" type="button">Купить USDT</button>
+      <button id="sellTab" type="button">Продать USDT</button>
+    </div>
+    <div class="field-label"><span id="fromLabel">Вы отдаёте</span><span id="fromHint">Сумма в рублях</span></div>
+    <div class="inputbox"><input id="amount" type="number" min="0" step="any" value="9500" inputmode="decimal" aria-label="Сумма обмена"><div class="currency rub" id="fromCurrency"><span class="coin">₽</span> RUB</div></div>
+    <div class="swap">⇄</div>
+    <div class="field-label"><span id="toLabel">Вы получаете</span><span>Расчёт по курсу</span></div>
+    <div class="inputbox"><input id="result" type="text" value="100" readonly aria-label="Результат обмена"><div class="currency" id="toCurrency"><span class="coin">₮</span> USDT</div></div>
+    <div class="hint"><span id="rateText">Курс: 1 USDT = 95 ₽</span><b>Курс предварительный</b></div>
+    <button class="cta" id="mainBtn" type="button">Продолжить</button>
+    <div class="note"><span>ⓘ</span><div>Сумма рассчитывается автоматически. Реальные заявки и переводы пока не подключены.</div></div>
+  </section>
+  <div class="section-title">Как это работает</div>
+  <section class="steps">
+    <div class="step"><i>01</i><b>Выберите обмен</b><small>Покупка или продажа USDT</small></div>
+    <div class="step"><i>02</i><b>Введите сумму</b><small>Увидите расчёт сразу</small></div>
+    <div class="step"><i>03</i><b>Создайте заявку</b><small>Подтвердите детали позже</small></div>
+  </section>
+  <footer class="footer">NEXORA · Telegram Mini App<br>Демо-интерфейс</footer>
+</section>
+
+<section class="page" id="ordersPage">
+  <h1>Мои заявки</h1>
+  <p class="sub">Здесь будут отображаться ваши обмены и их статусы.</p>
+  <div class="panel empty">
+    <div class="big">↗</div>
+    <h2>Пока заявок нет</h2>
+    <p class="muted">Когда вы создадите заявку на обмен, она появится здесь.</p>
+  </div>
+</section>
+
+<section class="page" id="profilePage">
+  <h1>Профиль</h1>
+  <p class="sub">Ваш аккаунт NEXORA в Telegram</p>
+  <div class="panel">
+    <div class="userline">
+      <div class="avatar" id="avatar">N</div>
+      <div><h2 id="profileName" style="margin:0 0 4px;font-size:16px">Гость</h2><div class="muted" id="profileTag">Откройте приложение через Telegram</div></div>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="profile-row"><span>Платформа</span><b>Telegram Mini App</b></div>
+    <div class="profile-row"><span>Статус</span><b style="color:var(--green)">Активен</b></div>
+    <div class="profile-row"><span>Баланс</span><b>Не подключён</b></div>
+  </div>
+  <p class="muted">Данные профиля будут проверяться сервером перед подключением реальных операций.</p>
+</section>
+</main>
+
+<nav class="bottom">
+  <div class="nav">
+    <button class="active" data-page="exchangePage" type="button"><span class="ico">⇄</span><span>Обмен</span></button>
+    <button data-page="ordersPage" type="button"><span class="ico">▤</span><span>Заявки</span></button>
+    <button data-page="profilePage" type="button"><span class="ico">◉</span><span>Профиль</span></button>
+  </div>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  const RATE_BUY = 95;
+  const RATE_SELL = 86;
+  const amount = document.getElementById('amount');
+  const result = document.getElementById('result');
+  const toast = document.getElementById('toast');
+  let mode = 'buy';
+  let toastTimer;
+
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    try { tg.setHeaderColor('#071522'); tg.setBackgroundColor('#071522'); } catch(e) {}
+    const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+    if (user) {
+      const fullName = [user.first_name, user.last_name].filter(Boolean).join(' ') || 'Пользователь Telegram';
+      document.getElementById('profileName').textContent = fullName;
+      document.getElementById('profileTag').textContent = user.username ? '@' + user.username : 'Пользователь Telegram';
+      const avatar = document.getElementById('avatar');
+      if (user.photo_url) avatar.innerHTML = '<img alt="" src="' + user.photo_url.replace(/"/g, '') + '">';
+      else avatar.textContent = (user.first_name || 'N').slice(0,1).toUpperCase();
+    }
+  }
+
+  function fmt(n) {
+    return Number.isFinite(n) ? n.toLocaleString('ru-RU', {maximumFractionDigits: 6}) : '0';
+  }
+  function calculate() {
+    const value = Math.max(0, Number.parseFloat(amount.value) || 0);
+    result.value = fmt(mode === 'buy' ? value / RATE_BUY : value * RATE_SELL);
+  }
+  function setMode(next) {
+    mode = next;
+    document.getElementById('buyTab').classList.toggle('active', mode === 'buy');
+    document.getElementById('sellTab').classList.toggle('active', mode === 'sell');
+    if (mode === 'buy') {
+      document.getElementById('fromHint').textContent = 'Сумма в рублях';
+      document.getElementById('fromCurrency').innerHTML = '<span class="coin">₽</span> RUB';
+      document.getElementById('toCurrency').innerHTML = '<span class="coin">₮</span> USDT';
+      document.getElementById('rateText').textContent = 'Курс: 1 USDT = 95 ₽';
+      document.getElementById('mainBtn').textContent = 'Купить USDT';
+      amount.value = '9500';
+    } else {
+      document.getElementById('fromHint').textContent = 'Сумма в USDT';
+      document.getElementById('fromCurrency').innerHTML = '<span class="coin">₮</span> USDT';
+      document.getElementById('toCurrency').innerHTML = '<span class="coin">₽</span> RUB';
+      document.getElementById('rateText').textContent = 'Курс: 1 USDT = 86 ₽';
+      document.getElementById('mainBtn').textContent = 'Продать USDT';
+      amount.value = '100';
+    }
+    calculate();
+  }
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
+  }
+  document.getElementById('buyTab').addEventListener('click', () => setMode('buy'));
+  document.getElementById('sellTab').addEventListener('click', () => setMode('sell'));
+  amount.addEventListener('input', calculate);
+  document.getElementById('mainBtn').addEventListener('click', () => {
+    const value = Number.parseFloat(amount.value) || 0;
+    if (value <= 0) return showToast('Сначала укажите сумму обмена.');
+    showToast('Это демонстрация. Подключение заявок к серверу — следующий этап.');
+  });
+  document.querySelectorAll('.nav button').forEach(button => {
+    button.addEventListener('click', () => {
+      const page = button.dataset.page;
+      document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === page));
+      document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b === button));
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    });
+  });
+  calculate();
+})();
+</script>
+</body>
+</html>
 
