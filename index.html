@@ -188,6 +188,16 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     <button class="secondary" id="refreshBalance" type="button">Обновить баланс</button>
   </div>
   <div class="panel"><h2>История баланса</h2><div id="balanceHistory" class="muted" style="margin-top:10px">Загрузка истории…</div></div>
+  <div class="panel" id="adminRatesPanel" style="display:none">
+    <h2>⚙️ Управление курсом</h2>
+    <p class="muted">Изменения сразу применяются для всех пользователей и новых заявок.</p>
+    <div class="formgap">
+      <div><label for="adminBuyRate">Покупка USDT (₽ за 1 USDT)</label><input id="adminBuyRate" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal"></div>
+      <div><label for="adminSellRate">Продажа USDT (₽ за 1 USDT)</label><input id="adminSellRate" type="number" min="0.01" max="1000000" step="0.01" inputmode="decimal"></div>
+      <button class="cta" id="saveAdminRates" type="button">Сохранить курс</button>
+    </div>
+    <p class="muted" id="adminRatesUpdated" style="margin:10px 1px 0">Загрузка курса…</p>
+  </div>
   <div class="panel"><div class="profile-row"><span>Платформа</span><b>Telegram Mini App</b></div><div class="profile-row"><span>Статус</span><b style="color:var(--green)">Активен</b></div></div>
   <p class="muted">Баланс отображает внутренние записи системы и не является подтверждением фактического перевода денег.</p>
 </section>
@@ -205,7 +215,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 <script>
 (() => {
   const API_URL = 'https://nexora-exchange-production.up.railway.app';
-  const RATE_BUY = 95, RATE_SELL = 86;
+  let RATE_BUY = 95, RATE_SELL = 86;
   const amount = document.getElementById('amount'), result = document.getElementById('result');
   const toast = document.getElementById('toast'), mainBtn = document.getElementById('mainBtn');
   const ordersList = document.getElementById('ordersList'), requisitesList = document.getElementById('requisitesList');
@@ -246,14 +256,53 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     if(page==='requisitesPage')loadRequisites();
     if(page==='profilePage')loadBalance();
   }
+  function renderRates() {
+    document.querySelectorAll('.rate strong.buy').forEach(node => node.textContent = fmt(RATE_BUY)+' ₽');
+    document.querySelectorAll('.rate strong.sell').forEach(node => node.textContent = fmt(RATE_SELL)+' ₽');
+    document.getElementById('homeBuyRate').textContent = fmt(RATE_BUY)+' ₽';
+    document.getElementById('homeSellRate').textContent = fmt(RATE_SELL)+' ₽';
+    document.getElementById('rateText').textContent = 'Курс: 1 USDT = '+fmt(mode==='buy'?RATE_BUY:RATE_SELL)+' ₽';
+    calculate();
+  }
+  async function loadRates() {
+    try {
+      const response = await fetch(API_URL+'/api/rates');
+      if(!response.ok) throw new Error('Не удалось получить курс');
+      const data = await response.json();
+      const buy=Number(data.buy), sell=Number(data.sell);
+      if(Number.isFinite(buy)&&buy>0&&Number.isFinite(sell)&&sell>0){RATE_BUY=buy;RATE_SELL=sell;renderRates();}
+      if(data.isAdmin){
+        document.getElementById('adminRatesPanel').style.display='block';
+        document.getElementById('adminBuyRate').value=RATE_BUY;
+        document.getElementById('adminSellRate').value=RATE_SELL;
+        document.getElementById('adminRatesUpdated').textContent='Текущие значения загружены.';
+      }
+    } catch(error) { showToast('Не удалось загрузить курс с сервера.'); }
+  }
+  async function saveAdminRates(){
+    const buy=Number(document.getElementById('adminBuyRate').value);
+    const sell=Number(document.getElementById('adminSellRate').value);
+    if(!Number.isFinite(buy)||buy<=0||buy>1000000||!Number.isFinite(sell)||sell<=0||sell>1000000){
+      return showToast('Укажите оба курса больше нуля.');
+    }
+    const button=document.getElementById('saveAdminRates');
+    button.disabled=true;button.textContent='Сохраняем…';
+    try{
+      const data=await api('/api/admin/rates',{body:{initData:getInitData(),buy,sell}});
+      RATE_BUY=Number(data.buy);RATE_SELL=Number(data.sell);renderRates();
+      document.getElementById('adminRatesUpdated').textContent='Сохранено: '+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+      showToast('Курс обновлён для всех пользователей.');
+    }catch(error){showToast(error.message);}
+    finally{button.disabled=false;button.textContent='Сохранить курс';}
+  }
   function calculate() { const value = Math.max(0, Number.parseFloat(amount.value) || 0); result.value = fmt(mode === 'buy' ? value / RATE_BUY : value * RATE_SELL); }
   function setMode(next) {
     mode = next;
     document.getElementById('buyTab').classList.toggle('active', mode === 'buy'); document.getElementById('sellTab').classList.toggle('active', mode === 'sell');
     if (mode === 'buy') {
-      document.getElementById('fromHint').textContent = 'Сумма в рублях'; document.getElementById('fromCurrency').innerHTML = '<span class="coin">₽</span> RUB'; document.getElementById('toCurrency').innerHTML = '<span class="coin">₮</span> USDT'; document.getElementById('rateText').textContent = 'Курс: 1 USDT = 95 ₽'; mainBtn.textContent = 'Купить USDT'; amount.value = '9500'; sellPicker.style.display = 'none';
+      document.getElementById('fromHint').textContent = 'Сумма в рублях'; document.getElementById('fromCurrency').innerHTML = '<span class="coin">₽</span> RUB'; document.getElementById('toCurrency').innerHTML = '<span class="coin">₮</span> USDT'; document.getElementById('rateText').textContent = 'Курс: 1 USDT = '+fmt(RATE_BUY)+' ₽'; mainBtn.textContent = 'Купить USDT'; amount.value = '9500'; sellPicker.style.display = 'none';
     } else {
-      document.getElementById('fromHint').textContent = 'Сумма в USDT'; document.getElementById('fromCurrency').innerHTML = '<span class="coin">₮</span> USDT'; document.getElementById('toCurrency').innerHTML = '<span class="coin">₽</span> RUB'; document.getElementById('rateText').textContent = 'Курс: 1 USDT = 86 ₽'; mainBtn.textContent = 'Продать USDT'; amount.value = '100'; sellPicker.style.display = 'block'; loadRequisites();
+      document.getElementById('fromHint').textContent = 'Сумма в USDT'; document.getElementById('fromCurrency').innerHTML = '<span class="coin">₮</span> USDT'; document.getElementById('toCurrency').innerHTML = '<span class="coin">₽</span> RUB'; document.getElementById('rateText').textContent = 'Курс: 1 USDT = '+fmt(RATE_SELL)+' ₽'; mainBtn.textContent = 'Продать USDT'; amount.value = '100'; sellPicker.style.display = 'block'; loadRequisites();
     }
     calculate();
   }
@@ -349,8 +398,9 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   calculate();
   const starfield=document.getElementById("starfield");
   if(starfield){for(let i=0;i<34;i++){const star=document.createElement("i");star.style.left=(Math.random()*100)+"%";star.style.animationDuration=(5+Math.random()*8)+"s";star.style.animationDelay=(-Math.random()*13)+"s";star.style.opacity=(.35+Math.random()*.6).toFixed(2);star.style.transform="scale("+(0.7+Math.random()*1.5).toFixed(2)+")";starfield.appendChild(star);}}
-  document.getElementById("homeBuyRate").textContent=RATE_BUY+" ₽";
-  document.getElementById("homeSellRate").textContent=RATE_SELL+" ₽";
+  document.getElementById('saveAdminRates').addEventListener('click',saveAdminRates);
+  renderRates();
+  loadRates();
   if(getInitData())loadBalance();
 })();
 </script>
