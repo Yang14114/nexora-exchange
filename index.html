@@ -696,7 +696,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       panel.scrollIntoView({behavior:'smooth',block:'start'});
     }catch(error){document.getElementById('adminClientTitle').textContent='Не удалось загрузить клиента';document.getElementById('adminClientMeta').textContent=error.message;}
   }
-\n  let adminClients=[];
+
+  let adminClients=[];
   function renderAdminClients(){
     const query=document.getElementById('adminClientSearch').value.trim().toLowerCase();
     const list=document.getElementById('adminClientsList');list.replaceChildren();
@@ -711,7 +712,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       const side=adminNode('div','admin-row-side');
       side.appendChild(adminNode('b','',fmt(client.usdt)+' USDT'));
       side.appendChild(adminNode('small','',fmt(client.rub)+' RUB'));
-      const open=adminNode('button','status-refresh','→');open.type='button';open.setAttribute('aria-label','Открыть карточку клиента');open.addEventListener('click',()=>openAdminClient(client.userId));side.appendChild(open);\n      row.append(main,side);list.appendChild(row);
+      const open=adminNode('button','status-refresh','→');open.type='button';open.setAttribute('aria-label','Открыть карточку клиента');open.addEventListener('click',()=>openAdminClient(client.userId));side.appendChild(open);
+      row.append(main,side);list.appendChild(row);
     });
   }
   function exportAdminCsv(){
@@ -858,7 +860,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('refreshAdminStats').addEventListener('click',()=>{loadAdminStats();loadAdminOverview();});
   document.getElementById('refreshAdminOverview').addEventListener('click',loadAdminOverview);
   document.getElementById('adminClientSearch').addEventListener('input',renderAdminClients);
-  document.getElementById('exportAdminCsv').addEventListener('click',exportAdminCsv);\n  document.getElementById('closeAdminClient').addEventListener('click',()=>{document.getElementById('adminClientDetail').style.display='none';});
+  document.getElementById('exportAdminCsv').addEventListener('click',exportAdminCsv);
+  document.getElementById('closeAdminClient').addEventListener('click',()=>{document.getElementById('adminClientDetail').style.display='none';});
   document.getElementById('copyReferral').addEventListener('click',async()=>{
     const link=document.getElementById('referralLink').value;
     if(!link||!link.startsWith('https://'))return showToast('Ссылка ещё не загружена.');
