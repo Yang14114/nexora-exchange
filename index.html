@@ -181,6 +181,12 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .admin-status{display:inline-block;padding:4px 7px;border-radius:20px;background:#123d35;color:#9cf3ce;font-size:9px}
 .admin-status.pending{background:#463b1b;color:#f5d58b}
 .admin-status.rejected{background:#48252b;color:#ffaaaa}
+
+.admin-row{flex-wrap:wrap}
+.admin-row-actions{display:flex;align-items:center;gap:7px;flex:0 0 100%;margin-left:44px}
+.admin-row-actions select{flex:1;min-width:0;background:#081f23;border:1px solid #28605a;border-radius:9px;color:var(--text);padding:8px 7px;font-size:10px}
+.admin-row-actions button{border:1px solid #367e6b;background:#123d35;color:#a6f2d6;border-radius:9px;padding:8px 10px;font-size:10px;font-weight:800}
+.admin-row-actions button:disabled{opacity:.45}
 </style>
 </head>
 <body>
@@ -758,7 +764,22 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     showToast('Экспорт CSV подготовлен.');
   }
 
-  function adminNode(tag,className,text){
+
+  async function changeAdminOrderStatus(order,status,button){
+    if(!['processing','completed','rejected'].includes(status))return;
+    const action=status==='completed'
+      ? (order.direction==='buy'?'Зачислить клиенту '+fmt(order.result)+' USDT?':'Начислить клиенту '+fmt(order.result)+' RUB?')
+      : status==='rejected'
+        ? (order.direction==='sell'?'Отклонить заявку и вернуть '+fmt(order.amount)+' USDT на баланс клиента?':'Отклонить заявку без зачисления средств?')
+        : 'Перевести заявку в статус «В обработке»?';
+    if(!window.confirm(action+' Это действие отправит клиенту уведомление.'))return;
+    button.disabled=true;button.textContent='Сохраняем…';
+    try{
+      await api('/api/admin/orders/'+encodeURIComponent(order.id)+'/status',{body:{initData:getInitData(),status}});
+      showToast('Статус заявки обновлён.');await loadAdminStats();await loadAdminOverview();
+    }catch(error){showToast(error.message||'Не удалось изменить статус.');button.disabled=false;button.textContent='Применить';}
+  }
+\n  function adminNode(tag,className,text){
     const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=String(text);return node;
   }
   function adminStatusLabel(status){
@@ -796,7 +817,18 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
         const side=adminNode('div','admin-row-side');
         side.appendChild(adminNode('b','',fmt(order.amount)+(order.direction==='buy'?' RUB':' USDT')));
         side.appendChild(adminNode('small','',fmt(order.result)+(order.direction==='buy'?' USDT':' RUB')));
-        row.append(main,side);orderList.appendChild(row);
+        row.append(main,side);
+        if(!['completed','rejected'].includes(order.status)){
+          const actions=adminNode('div','admin-row-actions');
+          const select=adminNode('select');select.setAttribute('aria-label','Новое состояние заявки');
+          const placeholder=adminNode('option','','Выберите действие');placeholder.value='';select.appendChild(placeholder);
+          [['processing','В обработку'],['completed','Завершить'],['rejected','Отклонить']].forEach(([value,label])=>{const option=adminNode('option','',label);option.value=value;select.appendChild(option);});
+          const apply=adminNode('button','','Применить');apply.type='button';apply.disabled=true;
+          select.addEventListener('change',()=>{apply.disabled=!select.value;});
+          apply.addEventListener('click',()=>changeAdminOrderStatus(order,select.value,apply));
+          actions.append(select,apply);row.appendChild(actions);
+        }
+        orderList.appendChild(row);
       });
       const depList=document.getElementById('adminRecentDeposits');depList.replaceChildren();
       if(!data.recentDeposits.length)depList.appendChild(adminNode('div','admin-empty','Пополнений пока нет.'));
