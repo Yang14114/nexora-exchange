@@ -779,7 +779,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       showToast('Статус заявки обновлён.');await loadAdminStats();await loadAdminOverview();
     }catch(error){showToast(error.message||'Не удалось изменить статус.');button.disabled=false;button.textContent='Применить';}
   }
-\n  function adminNode(tag,className,text){
+
+  function adminNode(tag,className,text){
     const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=String(text);return node;
   }
   function adminStatusLabel(status){
