@@ -865,7 +865,7 @@ app.post("/api/admin/client/:userId", (req, res) => {
   const clientDeposits = deposits.filter(item => String(item.userId) === userId);
   const clientLedger = ledger.filter(item => String(item.userId) === userId);
   const lastOrder = clientOrders.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
-  const activityDates = [...clientOrders, ...clientDeposits, ...clientLedger].map(item => new Date(item.createdAt || 0).getTime()).filter(Number.isFinite);
+  const activityDates = [...clientOrders, ...clientDeposits, ...clientLedger].map(item => new Date(item.createdAt || 0).getTime()).filter(time => Number.isFinite(time) && time > 0);
   const completedOrders = clientOrders.filter(order => order.status === "completed");
   const client = {
     userId,
