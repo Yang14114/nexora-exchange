@@ -500,7 +500,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     if(page==='ordersPage')loadOrders();
     if(page==='requisitesPage')loadRequisites();
     if(page==='profilePage')loadBalance();
-    if(page==='activityPage')loadActivity();\n    if(page==='supportPage')loadSupportTickets();
+    if(page==='activityPage')loadActivity();
+    if(page==='supportPage')loadSupportTickets();
   }
   function renderRates() {
     document.querySelectorAll('.rate strong.buy').forEach(node => node.textContent = fmt(RATE_BUY)+' ₽');
@@ -935,7 +936,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     try{const data=await api('/api/my-support-tickets');renderSupportTickets(Array.isArray(data.tickets)?data.tickets:[]);}
     catch(error){showError(list,error.message);}
   }
-\n  async function sendSupport(event){
+
+  async function sendSupport(event){
     event.preventDefault();const input=document.getElementById('supportMessage');const button=document.getElementById('sendSupport');const message=input.value.trim();
     if(message.length<5)return showToast('Напишите сообщение подробнее.');
     button.disabled=true;button.textContent='Отправляем…';
@@ -974,7 +976,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('refreshBalance').addEventListener('click',loadBalance);
   document.getElementById('openProfile').addEventListener('click',()=>setPage('profilePage'));
   document.getElementById('openSupport').addEventListener('click',()=>setPage('supportPage'));
-  document.getElementById('backHomeFromSupport').addEventListener('click',()=>setPage('homePage'));\n  document.getElementById('refreshSupportTickets').addEventListener('click',loadSupportTickets);
+  document.getElementById('backHomeFromSupport').addEventListener('click',()=>setPage('homePage'));
+  document.getElementById('refreshSupportTickets').addEventListener('click',loadSupportTickets);
   document.getElementById('heroExchange').addEventListener('click',()=>setPage('exchangePage'));
   document.getElementById('heroTopup').addEventListener('click',()=>setPage('topupPage'));
   document.getElementById('createCryptoInvoice').addEventListener('click',createCryptoInvoice);
