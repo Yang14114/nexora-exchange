@@ -285,7 +285,7 @@ function orderMessage(order) {
 }
 
 // Start bot
-const APP_URL = "https://yang14114.github.io/nexora-exchange/";
+const APP_URL = "https://yang14114.github.io/nexora-exchange/?v=20261231-1222";
 
 bot.setMyCommands([
   { command: "start", description: "Открыть главное меню NEXORA" },
