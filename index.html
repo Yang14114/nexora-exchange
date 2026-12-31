@@ -198,6 +198,46 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .support-ticket-reply{border-left:2px solid #55f5c0;padding:8px 10px;margin-top:9px;background:#10352f;border-radius:0 10px 10px 0}
 .support-ticket-reply b{font-size:10px;color:#8cebc9}
 .support-ticket-reply p{font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 0}
+
+/* Admin operations workspace */
+.admin-workspace{display:grid;gap:12px;margin-top:12px}
+.admin-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.admin-toolbar h2{margin:0}
+.admin-badge{font-size:10px;color:#8ee8cb;background:#123d35;border:1px solid #28665d;border-radius:20px;padding:6px 9px}
+.admin-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-kpi{padding:13px;border:1px solid #20504d;border-radius:15px;background:#081f23}
+.admin-kpi small{display:block;color:var(--muted);font-size:10px;margin-bottom:8px}
+.admin-kpi strong{font-size:19px;letter-spacing:-.3px}
+.admin-kpi em{display:block;font-style:normal;color:#7eaaa3;font-size:9px;margin-top:5px}
+.admin-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:8px;height:130px;padding:12px 3px 0}
+.admin-chart-day{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.admin-chart-bar{width:100%;max-width:22px;min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#65f5c2,#1a8b76);box-shadow:0 0 14px #55f5c022}
+.admin-chart-day small{font-size:9px;color:var(--muted)}
+.admin-chart-day b{font-size:8px;color:#b9e8d9;font-weight:650}
+.admin-list{display:grid;gap:8px;margin-top:10px}
+.admin-row{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #1c4a46;border-radius:13px;background:#092328}
+.admin-row-icon{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:#123d36;color:var(--green);font-size:15px}
+.admin-row-main{flex:1;min-width:0}
+.admin-row-main strong{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-row-main small{display:block;font-size:9px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-row-side{text-align:right;white-space:nowrap}
+.admin-row-side b{display:block;font-size:11px}
+.admin-row-side small{display:block;font-size:9px;color:var(--muted);margin-top:4px}
+.admin-empty{padding:17px;text-align:center;color:var(--muted);font-size:11px;border:1px dashed #28605a;border-radius:12px}
+.admin-section-title{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:13px;font-weight:800}
+.admin-section-title span{font-size:10px;color:var(--muted);font-weight:500}
+.admin-status{display:inline-block;padding:4px 7px;border-radius:20px;background:#123d35;color:#9cf3ce;font-size:9px}
+.admin-status.pending{background:#463b1b;color:#f5d58b}
+.admin-status.rejected{background:#48252b;color:#ffaaaa}
+
+.admin-client-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.admin-client-actions button{margin:0;padding:10px;font-size:11px}
+.admin-client-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.admin-client-metric{padding:11px;border:1px solid #20504d;border-radius:13px;background:#081f23}
+.admin-client-metric small{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}
+.admin-client-metric strong{font-size:15px}
+.admin-client-controls{display:grid;grid-template-columns:minmax(0,1fr) 138px;gap:8px;margin-top:9px}.admin-client-controls .inputbox{min-width:0}.admin-client-controls select{width:100%;min-width:0;background:#081f23;border:1px solid #20504d;border-radius:12px;padding:10px 8px;color:var(--text);font-size:10px;outline:none}
+@media(max-width:370px){.admin-client-controls{grid-template-columns:1fr}.admin-client-controls select{padding:12px}}
 </style>
 </head>
 <body>
@@ -369,6 +409,64 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
           <div class="balance-box usdt"><small>Баланс USDT</small><strong id="adminClientUsdt">—</strong></div>
           <div class="balance-box rub"><small>Баланс RUB</small><strong id="adminClientRub">—</strong></div>
         </div>
+        <div class="admin-section-title">Заявки клиента</div><div class="admin-list" id="adminClientOrders"></div>
+        <div class="admin-section-title">Движения баланса</div><div class="admin-list" id="adminClientLedger"></div>
+        <div class="admin-section-title">Пополнения Crypto Pay</div><div class="admin-list" id="adminClientDeposits"></div>
+      </div>
+
+    </div>
+    <button class="secondary" id="refreshAdminOverview" type="button">↻ Обновить операционный центр</button>
+    <p class="muted" id="adminOverviewUpdated" style="margin:10px 1px 0"></p>
+  </div>
+
+
+  <div class="panel" id="adminOpsPanel" style="display:none">
+    <div class="admin-toolbar"><div><h2>Операционный центр</h2><p class="muted" style="margin:5px 0 0">Мониторинг заявок, платежей и оборота.</p></div><span class="admin-badge">ADMIN</span></div>
+    <div class="admin-workspace">
+      <div class="admin-kpis">
+        <div class="admin-kpi"><small>Ожидают обработки</small><strong id="opsPendingOrders">—</strong><em>заявки клиентов</em></div>
+        <div class="admin-kpi"><small>Ожидают оплаты</small><strong id="opsPendingDeposits">—</strong><em>счета Crypto Pay</em></div>
+        <div class="admin-kpi"><small>Пополнено через Crypto Pay</small><strong id="opsDepositVolume">—</strong><em>USDT всего</em></div>
+        <div class="admin-kpi"><small>Реферальные регистрации</small><strong id="opsReferrals">—</strong><em>приглашённые клиенты</em></div>
+      </div>
+      <div>
+        <div class="admin-section-title">Динамика заявок за 7 дней <span>по дате создания</span></div>
+        <div class="admin-chart" id="adminOrdersChart" aria-label="График количества заявок за семь дней"></div>
+      </div>
+      <div>
+        <div class="admin-section-title">Последние заявки <span id="adminRecentOrdersCount"></span></div>
+        <div class="admin-list" id="adminRecentOrders"><div class="admin-empty">Загрузка заявок…</div></div>
+      </div>
+      <div>
+        <div class="admin-section-title">Последние пополнения <span>Crypto Pay</span></div>
+        <div class="admin-list" id="adminRecentDeposits"><div class="admin-empty">Загрузка платежей…</div></div>
+      </div>
+      <div>
+        <div class="admin-section-title">Клиенты <span id="adminClientsCount"></span></div>
+        <div class="admin-client-controls">
+          <div class="inputbox"><input id="adminClientSearch" type="search" placeholder="Поиск по ID или имени клиента" aria-label="Поиск клиента"></div>
+          <select id="adminClientSort" aria-label="Сортировка клиентов"><option value="recent">Сначала активные</option><option value="orders">Больше заявок</option><option value="balance">Баланс USDT</option></select>
+        </div>
+        <div class="admin-list" id="adminClientsList"><div class="admin-empty">Загрузка клиентов…</div></div>
+      </div>
+      <button class="secondary" id="exportAdminCsv" type="button">⇩ Экспорт последних операций CSV</button>
+      <div id="adminClientDetail" class="panel" style="display:none;margin:0;background:#0a252b">
+        <div class="admin-toolbar"><div><h2 id="adminClientTitle">Карточка клиента</h2><p class="muted" id="adminClientMeta" style="margin:5px 0 0"></p></div><button class="status-refresh" id="closeAdminClient" type="button" aria-label="Закрыть карточку">×</button></div>
+        <div class="admin-client-actions">
+          <button class="secondary" id="copyAdminClientId" type="button">⧉ Скопировать ID</button>
+          <button class="secondary" id="openAdminTelegram" type="button">↗ Открыть Telegram</button>
+        </div>
+        <div class="balance-grid">
+          <div class="balance-box usdt"><small>Баланс USDT</small><strong id="adminClientUsdt">—</strong></div>
+          <div class="balance-box rub"><small>Баланс RUB</small><strong id="adminClientRub">—</strong></div>
+        </div>
+        <div class="admin-client-metrics">
+          <div class="admin-client-metric"><small>Пополнено Crypto Pay</small><strong id="adminClientDeposited">—</strong></div>
+          <div class="admin-client-metric"><small>Завершено заявок</small><strong id="adminClientCompleted">—</strong></div>
+          <div class="admin-client-metric"><small>Покупки USDT</small><strong id="adminClientBuys">—</strong></div>
+          <div class="admin-client-metric"><small>Продажи USDT</small><strong id="adminClientSells">—</strong></div>
+        </div>
+        <p class="muted" id="adminClientLastActivity" style="margin:10px 1px 0"></p>
         <div class="admin-section-title">Заявки клиента</div><div class="admin-list" id="adminClientOrders"></div>
         <div class="admin-section-title">Движения баланса</div><div class="admin-list" id="adminClientLedger"></div>
         <div class="admin-section-title">Пополнения Crypto Pay</div><div class="admin-list" id="adminClientDeposits"></div>
@@ -867,6 +965,130 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     }
   }
 
+
+
+
+  let selectedAdminClientId='';
+  async function openAdminClient(userId){
+    selectedAdminClientId=String(userId);
+    const panel=document.getElementById('adminClientDetail');panel.style.display='block';
+    document.getElementById('adminClientTitle').textContent='Загрузка клиента…';
+    document.getElementById('adminClientMeta').textContent='Telegram ID '+userId;
+    try{
+      const data=await api('/api/admin/client/'+encodeURIComponent(userId));
+      const client=data.client;
+      document.getElementById('adminClientTitle').textContent=client.name|| (client.username?'@'+client.username:'Клиент');
+      document.getElementById('adminClientMeta').textContent=(client.username?'@'+client.username+' · ':'')+'Telegram ID '+client.userId+' · '+fmt(client.orderCount)+' заявок';
+      document.getElementById('adminClientUsdt').textContent=fmt(client.usdt);
+      document.getElementById('adminClientRub').textContent=fmt(client.rub);
+      document.getElementById('adminClientDeposited').textContent=fmt(client.paidDepositTotal||0)+' USDT';
+      document.getElementById('adminClientCompleted').textContent=fmt(client.completedOrders||0);
+      document.getElementById('adminClientBuys').textContent=fmt(client.completedBuys||0);
+      document.getElementById('adminClientSells').textContent=fmt(client.completedSells||0);
+      document.getElementById('adminClientLastActivity').textContent=client.lastActivity?'Последняя активность: '+new Date(client.lastActivity).toLocaleString('ru-RU'):'Активность пока не зафиксирована';
+      const renderRows=(id,items,empty,mapper)=>{
+        const list=document.getElementById(id);list.replaceChildren();
+        if(!items.length){list.appendChild(adminNode('div','admin-empty',empty));return;}
+        items.forEach(item=>{const row=adminNode('div','admin-row');const main=adminNode('div','admin-row-main');main.appendChild(adminNode('strong','',mapper(item).title));main.appendChild(adminNode('small','',mapper(item).meta));const side=adminNode('div','admin-row-side');side.appendChild(adminNode('b','',mapper(item).amount));row.append(main,side);list.appendChild(row);});
+      };
+      renderRows('adminClientOrders',data.orders,'У клиента пока нет заявок.',o=>({title:(o.direction==='buy'?'Покупка':'Продажа')+' · '+adminStatusLabel(o.status),meta:new Date(o.createdAt).toLocaleString('ru-RU')+' · '+String(o.id).slice(0,8),amount:fmt(o.amount)+(o.direction==='buy'?' RUB':' USDT')}));
+      renderRows('adminClientLedger',data.ledger,'Движений баланса пока нет.',x=>({title:String(x.description||x.type||'Операция'),meta:new Date(x.createdAt).toLocaleString('ru-RU')+' · '+x.type,amount:(x.change>0?'+':'')+fmt(x.change)+' '+x.currency}));
+      renderRows('adminClientDeposits',data.deposits,'Пополнений Crypto Pay пока нет.',x=>({title:fmt(x.amount)+' USDT · '+adminStatusLabel(x.status),meta:new Date(x.createdAt).toLocaleString('ru-RU'),amount:x.status==='paid'?'Зачислено':'Ожидает'}));
+      panel.scrollIntoView({behavior:'smooth',block:'start'});
+    }catch(error){document.getElementById('adminClientTitle').textContent='Не удалось загрузить клиента';document.getElementById('adminClientMeta').textContent=error.message;}
+  }
+
+  let adminClients=[];
+  function renderAdminClients(){
+    const query=document.getElementById('adminClientSearch').value.trim().toLowerCase();
+    const list=document.getElementById('adminClientsList');list.replaceChildren();
+    const sort=document.getElementById('adminClientSort')?.value||'recent';
+    const filtered=adminClients.filter(client=>[client.userId,client.name,client.username].join(' ').toLowerCase().includes(query));
+    filtered.sort((a,b)=>sort==='orders'?(Number(b.orderCount||0)-Number(a.orderCount||0)):sort==='balance'?(Number(b.usdt||0)-Number(a.usdt||0)):(new Date(b.lastActivity||0)-new Date(a.lastActivity||0)));
+    document.getElementById('adminClientsCount').textContent=fmt(filtered.length)+' найдено';
+    if(!filtered.length){list.appendChild(adminNode('div','admin-empty','Клиенты не найдены.'));return;}
+    filtered.slice(0,30).forEach(client=>{
+      const row=adminNode('div','admin-row');
+      row.appendChild(adminNode('div','admin-row-icon','♙'));
+      const main=adminNode('div','admin-row-main');
+      main.appendChild(adminNode('strong','',client.name|| (client.username?'@'+client.username:'Клиент '+client.userId.slice(-5))));
+      main.appendChild(adminNode('small','',(client.username?'@'+client.username+' · ':'')+'ID '+client.userId+' · '+fmt(client.orderCount)+' заявок'));
+      const side=adminNode('div','admin-row-side');
+      side.appendChild(adminNode('b','',fmt(client.usdt)+' USDT'));
+      side.appendChild(adminNode('small','',fmt(client.rub)+' RUB'));
+      const open=adminNode('button','status-refresh','→');open.type='button';open.setAttribute('aria-label','Открыть карточку клиента');open.addEventListener('click',()=>openAdminClient(client.userId));side.appendChild(open);
+      row.append(main,side);list.appendChild(row);
+    });
+  }
+  function exportAdminCsv(){
+    const rows=[['Тип','ID клиента','Имя','Направление','Сумма','Результат','Статус','Дата']];
+    (window.adminExportData?.orders||[]).forEach(o=>rows.push(['Заявка',o.userId,o.username||'',o.direction,o.amount,o.result,o.status,o.createdAt]));
+    (window.adminExportData?.deposits||[]).forEach(d=>rows.push(['Пополнение',d.userId,'','Crypto Pay',d.amount,'USDT',d.status,d.createdAt]));
+    const csv=String.fromCharCode(65279)+rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(';')).join(String.fromCharCode(13,10));
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='nexora-operations-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    showToast('Экспорт CSV подготовлен.');
+  }
+
+  function adminNode(tag,className,text){
+    const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=String(text);return node;
+  }
+  function adminStatusLabel(status){
+    return ({new:'Новая',processing:'В обработке',awaiting_payment:'Ожидает оплаты',completed:'Выполнена',rejected:'Отклонена',paid:'Оплачено',pending:'Ожидает оплаты',expired:'Истёк'})[status]||status||'—';
+  }
+  async function loadAdminOverview(){
+    if(!getInitData())return;
+    const panel=document.getElementById('adminOpsPanel');
+    try{
+      const data=await api('/api/admin/overview');
+      window.adminExportData={orders:data.recentOrders||[],deposits:data.recentDeposits||[]};
+      adminClients=data.clients||[];document.getElementById('adminClientsCount').textContent=fmt(adminClients.length)+' найдено';renderAdminClients();
+      panel.style.display='block';
+      document.getElementById('opsPendingOrders').textContent=fmt(data.pendingOrders);
+      document.getElementById('opsPendingDeposits').textContent=fmt(data.pendingDeposits);
+      document.getElementById('opsDepositVolume').textContent=fmt(data.paidDepositVolume)+' USDT';
+      document.getElementById('opsReferrals').textContent=fmt(data.referralCount);
+      document.getElementById('adminRecentOrdersCount').textContent=fmt(data.recentOrders.length)+' последних';
+      const chart=document.getElementById('adminOrdersChart');chart.replaceChildren();
+      const max=Math.max(1,...data.dailyOrders.map(day=>day.count));
+      data.dailyOrders.forEach(day=>{
+        const col=adminNode('div','admin-chart-day');
+        col.appendChild(adminNode('b','',day.count));
+        const bar=adminNode('div','admin-chart-bar');bar.style.height=Math.max(3,day.count/max*78)+'px';bar.title=day.count+' заявок';col.appendChild(bar);
+        col.appendChild(adminNode('small','',day.label));chart.appendChild(col);
+      });
+      const orderList=document.getElementById('adminRecentOrders');orderList.replaceChildren();
+      if(!data.recentOrders.length)orderList.appendChild(adminNode('div','admin-empty','Заявок пока нет.'));
+      data.recentOrders.forEach(order=>{
+        const row=adminNode('div','admin-row');
+        row.appendChild(adminNode('div','admin-row-icon',order.direction==='buy'?'↓':'↑'));
+        const main=adminNode('div','admin-row-main');
+        main.appendChild(adminNode('strong','',(order.direction==='buy'?'Покупка':'Продажа')+' · '+adminStatusLabel(order.status)));
+        main.appendChild(adminNode('small','',(order.username?'@'+order.username:'Клиент '+String(order.userId).slice(-5))+' · '+new Date(order.createdAt).toLocaleString('ru-RU')));
+        const side=adminNode('div','admin-row-side');
+        side.appendChild(adminNode('b','',fmt(order.amount)+(order.direction==='buy'?' RUB':' USDT')));
+        side.appendChild(adminNode('small','',fmt(order.result)+(order.direction==='buy'?' USDT':' RUB')));
+        row.append(main,side);orderList.appendChild(row);
+      });
+      const depList=document.getElementById('adminRecentDeposits');depList.replaceChildren();
+      if(!data.recentDeposits.length)depList.appendChild(adminNode('div','admin-empty','Пополнений пока нет.'));
+      data.recentDeposits.forEach(dep=>{
+        const row=adminNode('div','admin-row');
+        row.appendChild(adminNode('div','admin-row-icon','₮'));
+        const main=adminNode('div','admin-row-main');
+        main.appendChild(adminNode('strong','',fmt(dep.amount)+' USDT · '+adminStatusLabel(dep.status)));
+        main.appendChild(adminNode('small','', 'Клиент '+String(dep.userId).slice(-5)+' · '+new Date(dep.createdAt).toLocaleString('ru-RU')));
+        const side=adminNode('div','admin-row-side');
+        const status=adminNode('span','admin-status'+(dep.status==='pending'?' pending':dep.status==='rejected'?' rejected':''),adminStatusLabel(dep.status));
+        side.appendChild(status);row.append(main,side);depList.appendChild(row);
+      });
+      document.getElementById('adminOverviewUpdated').textContent='Обновлено: '+new Date(data.updatedAt).toLocaleString('ru-RU');
+    }catch(error){
+      if(error.status===403)return;
+      panel.style.display='block';document.getElementById('adminOverviewUpdated').textContent='Не удалось обновить данные: '+error.message;
+    }
+  }
+
   let activityFilter='all', activityItems=[];
   function renderActivity(){
     const list=document.getElementById('activityList');list.replaceChildren();
@@ -941,7 +1163,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     event.preventDefault();const input=document.getElementById('supportMessage');const button=document.getElementById('sendSupport');const message=input.value.trim();
     if(message.length<5)return showToast('Напишите сообщение подробнее.');
     button.disabled=true;button.textContent='Отправляем…';
-    try{const data=await api('/api/support',{body:{initData:getInitData(),message}});input.value='';document.getElementById('supportResult').textContent='Обращение отправлено. Номер: '+data.ticketId+'. Ответ придёт в Telegram.';showToast('Обращение передано поддержке.');await loadSupportTickets();}
+    try{const data=await api('/api/support',{body:{initData:getInitData(),message}});input.value='';document.getElementById('supportResult').textContent='Обращение отправлено. Номер: '+data.ticketId+'. Ответ придёт в Telegram.';showToast('Обращение передано поддержке.');}
     catch(error){showToast(error.message);}
     finally{button.disabled=false;button.textContent='Отправить обращение';}
   }
@@ -994,6 +1216,9 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('adminClientSearch').addEventListener('input',renderAdminClients);
   document.getElementById('exportAdminCsv').addEventListener('click',exportAdminCsv);
   document.getElementById('closeAdminClient').addEventListener('click',()=>{document.getElementById('adminClientDetail').style.display='none';});
+  document.getElementById('adminClientSort').addEventListener('change',renderAdminClients);
+  document.getElementById('copyAdminClientId').addEventListener('click',async()=>{if(!selectedAdminClientId)return;try{await navigator.clipboard.writeText(selectedAdminClientId);showToast('ID клиента скопирован.');}catch(error){showToast('Не удалось скопировать ID.');}});
+  document.getElementById('openAdminTelegram').addEventListener('click',()=>{if(selectedAdminClientId)window.open('tg://user?id='+encodeURIComponent(selectedAdminClientId),'_blank');});
   document.getElementById('copyReferral').addEventListener('click',async()=>{
     const link=document.getElementById('referralLink').value;
     if(!link||!link.startsWith('https://'))return showToast('Ссылка ещё не загружена.');
