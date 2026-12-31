@@ -107,6 +107,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .formgap input,.formgap select{width:100%;background:#081f23;border:1px solid #20504d;border-radius:12px;padding:13px;color:var(--text);outline:none;font-size:14px}
 .payment{margin-top:14px;padding:13px;border:1px solid #26765c;background:#0d302b;border-radius:13px}
 .payment b{display:block;color:var(--green);font-size:12px;margin-bottom:7px}.payment p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.5;margin:0}
+.payment-copy{margin-top:11px;padding:10px;font-size:11px}
 .balance-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .balance-box{background:#081f23;border:1px solid #20504d;border-radius:15px;padding:14px}
 .balance-box small{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}
@@ -691,6 +692,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     }
     calculate();
   }
+  async function copyNexoraText(value,successMessage){
+    const text=String(value||'');if(!text)return showToast('Нет данных для копирования.');
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);}
+      else{const field=document.createElement('textarea');field.value=text;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('clipboard unavailable');}
+      showToast(successMessage||'Скопировано.');
+    }catch(error){showToast('Не удалось скопировать.');}
+  }
   function statusLabel(status) { const labels={new:'Новая',processing:'В обработке',awaiting_payment:'Ожидает оплаты',completed:'Выполнена',rejected:'Отклонена',cancelled:'Отменена'}; return labels[status] || status || 'Неизвестно'; }
   let orderFilter='all', orderItems=[];
   function renderOrders(items) {
@@ -714,13 +723,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
       const title=document.createElement('div'); title.className='order-title'; title.textContent=order.direction==='buy'?'Покупка USDT':'Продажа USDT';heading.appendChild(title);
       const status=document.createElement('span'); status.className='order-status'; status.textContent=statusLabel(order.status);
       const copy=document.createElement('button');copy.type='button';copy.className='order-copy';copy.textContent='Копировать №';copy.disabled=!order.id;copy.setAttribute('aria-label','Скопировать полный номер заявки');
-      copy.addEventListener('click',async()=>{const id=String(order.id||'');if(!id)return;try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(id);}else{const field=document.createElement('textarea');field.value=id;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('clipboard unavailable');}showToast('Полный номер заявки скопирован.');}catch(error){showToast('Не удалось скопировать номер заявки.');}});
+      copy.addEventListener('click',()=>copyNexoraText(order.id,'Полный номер заявки скопирован.'));
       top.append(heading,status,copy); card.appendChild(top);
       const details=document.createElement('div'); details.className='order-details';
       [['Номер заявки',String(order.id||'').slice(0,8)],['Вы отдаёте',fmt(order.amount)+(order.direction==='buy'?' RUB':' USDT')],['Расчёт',fmt(order.result)+(order.direction==='buy'?' USDT':' RUB')],['Курс','1 USDT = '+order.rate+' RUB'],['Дата',order.createdAt?new Date(order.createdAt).toLocaleString('ru-RU'):'—']].forEach(([label,value])=>{const cell=document.createElement('div');const name=document.createElement('span');name.textContent=label;const val=document.createElement('b');val.textContent=value;cell.append(name,val);details.appendChild(cell);});
       card.appendChild(details);
-      if(order.paymentDetails){const payment=document.createElement('div');payment.className='payment';const heading=document.createElement('b');heading.textContent='💳 Реквизиты для оплаты';const text=document.createElement('p');text.textContent=order.paymentDetails;payment.append(heading,text);card.appendChild(payment);}
-      if(order.direction==='sell'&&order.clientRequisites){const r=order.clientRequisites;const info=document.createElement('div');info.className='payment';const heading=document.createElement('b');heading.textContent='Ваши реквизиты для выплаты';const text=document.createElement('p');text.textContent=[r.bank,r.account,r.recipient].filter(Boolean).join('\n');info.append(heading,text);card.appendChild(info);}
+      if(order.paymentDetails){const payment=document.createElement('div');payment.className='payment';const heading=document.createElement('b');heading.textContent='💳 Реквизиты для оплаты';const text=document.createElement('p');text.textContent=order.paymentDetails;const action=document.createElement('button');action.type='button';action.className='secondary payment-copy';action.textContent='Скопировать реквизиты';action.addEventListener('click',()=>copyNexoraText(order.paymentDetails,'Платёжные реквизиты скопированы.'));payment.append(heading,text,action);card.appendChild(payment);}
+      if(order.direction==='sell'&&order.clientRequisites){const r=order.clientRequisites;const info=document.createElement('div');info.className='payment';const heading=document.createElement('b');heading.textContent='Ваши реквизиты для выплаты';const requisiteText=[r.bank,r.account,r.recipient].filter(Boolean).join('\n');const text=document.createElement('p');text.textContent=requisiteText;const action=document.createElement('button');action.type='button';action.className='secondary payment-copy';action.textContent='Скопировать реквизиты';action.addEventListener('click',()=>copyNexoraText(requisiteText,'Реквизиты для выплаты скопированы.'));info.append(heading,text,action);card.appendChild(info);}
       ordersList.appendChild(card);
     });
   }
