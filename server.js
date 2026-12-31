@@ -771,6 +771,122 @@ app.post("/api/admin/stats", (req, res) => {
   });
 });
 
+
+// Admin operational dashboard: aggregated metrics and a small, sanitized recent activity feed.
+app.post("/api/admin/overview", (req, res) => {
+  const user = getUser(req);
+  if (!user || String(user.id) !== String(ADMIN_CHAT_ID)) {
+    return res.status(403).json({ error: "Нет доступа." });
+  }
+  const now = new Date();
+  const dayKeys = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(now);
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - (6 - index));
+    return date.toISOString().slice(0, 10);
+  });
+  const dailyOrders = dayKeys.map(key => ({
+    date: key,
+    label: new Date(key + "T12:00:00").toLocaleDateString("ru-RU", { weekday: "short" }).replace(".", ""),
+    count: orders.filter(order => String(order.createdAt || "").slice(0, 10) === key).length
+  }));
+
+  const clientMap = new Map();
+  const touchClient = (id, date) => {
+    const key = String(id);
+    if (!key || key === "undefined") return;
+    if (!clientMap.has(key)) clientMap.set(key, {
+      userId: key, name: "", username: "", orderCount: 0,
+      usdt: Number(balances[key]?.USDT || 0), rub: Number(balances[key]?.RUB || 0),
+      lastActivity: null, lastActivityMs: 0
+    });
+    const client = clientMap.get(key);
+    const time = date ? new Date(date).getTime() : 0;
+    if (Number.isFinite(time) && time > client.lastActivityMs) {
+      client.lastActivityMs = time;
+      client.lastActivity = new Date(time).toISOString();
+    }
+    return client;
+  };
+  orders.forEach(order => {
+    const client = touchClient(order.userId, order.createdAt);
+    client.orderCount++;
+    if (order.name) client.name = String(order.name).slice(0, 60);
+    if (order.username) client.username = String(order.username).slice(0, 32);
+  });
+  deposits.forEach(item => touchClient(item.userId, item.createdAt));
+  ledger.forEach(item => touchClient(item.userId, item.createdAt));
+  Object.keys(balances).forEach(id => touchClient(id, null));
+  Object.keys(referrals.users || {}).forEach(id => touchClient(id, referrals.users[id]?.createdAt));
+  const clients = Array.from(clientMap.values())
+    .sort((a, b) => b.lastActivityMs - a.lastActivityMs)
+    .slice(0, 50)
+    .map(({ lastActivityMs, ...client }) => client);
+
+  const paidDeposits = deposits.filter(item => item.status === "paid");
+  const pendingOrders = orders.filter(order => !["completed", "rejected"].includes(order.status)).length;
+  const pendingDeposits = deposits.filter(item => item.status === "pending").length;
+  res.set("Cache-Control", "no-store");
+  res.json({
+    pendingOrders,
+    pendingDeposits,
+    paidDepositVolume: Number(paidDeposits.reduce((sum, item) => sum + Number(item.amount || 0), 0).toFixed(6)),
+    referralCount: Object.keys(referrals.users || {}).length,
+    dailyOrders,
+    recentOrders: orders.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 8).map(order => ({
+      id: order.id,
+      userId: String(order.userId),
+      username: String(order.username || "").slice(0, 32),
+      direction: order.direction,
+      amount: Number(order.amount || 0),
+      result: Number(order.result || 0),
+      status: order.status,
+      createdAt: order.createdAt
+    })),
+    recentDeposits: deposits.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 6).map(item => ({
+      userId: String(item.userId),
+      amount: Number(item.amount || 0),
+      status: item.status,
+      createdAt: item.createdAt
+    })),
+    updatedAt: new Date().toISOString()
+  });
+});
+
+
+app.post("/api/admin/client/:userId", (req, res) => {
+  const user = getUser(req);
+  if (!user || String(user.id) !== String(ADMIN_CHAT_ID)) {
+    return res.status(403).json({ error: "Нет доступа." });
+  }
+  const userId = String(req.params.userId || "");
+  if (!/^\d{1,24}$/.test(userId)) return res.status(400).json({ error: "Некорректный ID клиента." });
+  const clientOrders = orders.filter(order => String(order.userId) === userId);
+  const lastOrder = clientOrders.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
+  const client = {
+    userId,
+    name: String(lastOrder?.name || "").slice(0, 60),
+    username: String(lastOrder?.username || "").slice(0, 32),
+    orderCount: clientOrders.length,
+    usdt: Number(balances[userId]?.USDT || 0),
+    rub: Number(balances[userId]?.RUB || 0)
+  };
+  res.set("Cache-Control", "no-store");
+  res.json({
+    client,
+    orders: clientOrders.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 10).map(order => ({
+      id: order.id, direction: order.direction, amount: Number(order.amount || 0),
+      result: Number(order.result || 0), status: order.status, createdAt: order.createdAt
+    })),
+    ledger: ledger.filter(item => String(item.userId) === userId)
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 10)
+      .map(item => ({ type: item.type, description: item.description, currency: item.currency, change: Number(item.change || 0), createdAt: item.createdAt })),
+    deposits: deposits.filter(item => String(item.userId) === userId)
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 8)
+      .map(item => ({ amount: Number(item.amount || 0), status: item.status, createdAt: item.createdAt }))
+  });
+});
+
 // Referral overview. Registration tracking is enabled; monetary rewards are not.
 app.post("/api/my-referrals", (req, res) => {
   const user = getUser(req);
