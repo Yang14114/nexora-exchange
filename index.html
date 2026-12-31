@@ -188,6 +188,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .admin-client-metric{padding:11px;border:1px solid #20504d;border-radius:13px;background:#081f23}
 .admin-client-metric small{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}
 .admin-client-metric strong{font-size:15px}
+.admin-client-controls{display:grid;grid-template-columns:minmax(0,1fr) 138px;gap:8px;margin-top:9px}.admin-client-controls .inputbox{min-width:0}.admin-client-controls select{width:100%;min-width:0;background:#081f23;border:1px solid #20504d;border-radius:12px;padding:10px 8px;color:var(--text);font-size:10px;outline:none}
+@media(max-width:370px){.admin-client-controls{grid-template-columns:1fr}.admin-client-controls select{padding:12px}}
 </style>
 </head>
 <body>
@@ -349,7 +351,10 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       </div>
       <div>
         <div class="admin-section-title">Клиенты <span id="adminClientsCount"></span></div>
-        <div class="inputbox" style="margin-top:9px"><input id="adminClientSearch" type="search" placeholder="Поиск по ID или имени клиента" aria-label="Поиск клиента"></div>
+        <div class="admin-client-controls">
+          <div class="inputbox"><input id="adminClientSearch" type="search" placeholder="Поиск по ID или имени клиента" aria-label="Поиск клиента"></div>
+          <select id="adminClientSort" aria-label="Сортировка клиентов"><option value="recent">Сначала активные</option><option value="orders">Больше заявок</option><option value="balance">Баланс USDT</option></select>
+        </div>
         <div class="admin-list" id="adminClientsList"><div class="admin-empty">Загрузка клиентов…</div></div>
       </div>
       <button class="secondary" id="exportAdminCsv" type="button">⇩ Экспорт последних операций CSV</button>
@@ -758,7 +763,10 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   function renderAdminClients(){
     const query=document.getElementById('adminClientSearch').value.trim().toLowerCase();
     const list=document.getElementById('adminClientsList');list.replaceChildren();
+    const sort=document.getElementById('adminClientSort')?.value||'recent';
     const filtered=adminClients.filter(client=>[client.userId,client.name,client.username].join(' ').toLowerCase().includes(query));
+    filtered.sort((a,b)=>sort==='orders'?(Number(b.orderCount||0)-Number(a.orderCount||0)):sort==='balance'?(Number(b.usdt||0)-Number(a.usdt||0)):(new Date(b.lastActivity||0)-new Date(a.lastActivity||0)));
+    document.getElementById('adminClientsCount').textContent=fmt(filtered.length)+' найдено';
     if(!filtered.length){list.appendChild(adminNode('div','admin-empty','Клиенты не найдены.'));return;}
     filtered.slice(0,30).forEach(client=>{
       const row=adminNode('div','admin-row');
@@ -939,6 +947,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('refreshAdminStats').addEventListener('click',()=>{loadAdminStats();loadAdminOverview();});
   document.getElementById('refreshAdminOverview').addEventListener('click',loadAdminOverview);
   document.getElementById('adminClientSearch').addEventListener('input',renderAdminClients);
+  document.getElementById('adminClientSort').addEventListener('change',renderAdminClients);
   document.getElementById('exportAdminCsv').addEventListener('click',exportAdminCsv);
   document.getElementById('closeAdminClient').addEventListener('click',()=>{document.getElementById('adminClientDetail').style.display='none';});
   document.getElementById('copyAdminClientId').addEventListener('click',async()=>{if(!selectedAdminClientId)return;try{await navigator.clipboard.writeText(selectedAdminClientId);showToast('ID клиента скопирован.');}catch(error){showToast('Не удалось скопировать ID.');}});
