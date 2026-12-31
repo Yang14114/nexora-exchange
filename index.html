@@ -877,7 +877,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     }catch(error){document.getElementById('adminClientTitle').textContent='Не удалось загрузить клиента';document.getElementById('adminClientMeta').textContent=error.message;}
   }
 
-  let adminClients=[];
+
   function renderAdminClients(){
     const query=document.getElementById('adminClientSearch').value.trim().toLowerCase();
     const list=document.getElementById('adminClientsList');list.replaceChildren();
