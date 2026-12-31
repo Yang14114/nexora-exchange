@@ -913,7 +913,8 @@ app.post("/api/admin/orders/:id/status", async (req, res) => {
     return res.status(409).json({ error: error.message || "Не удалось изменить статус заявки." });
   }
 });
-\n// Referral overview. Registration tracking is enabled; monetary rewards are not.
+
+// Referral overview. Registration tracking is enabled; monetary rewards are not.
 app.post("/api/my-referrals", (req, res) => {
   const user = getUser(req);
   if (!user) return res.status(401).json({ error: "Telegram authorization failed" });
