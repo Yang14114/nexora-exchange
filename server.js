@@ -325,7 +325,6 @@ bot.onText(/\/start(?:\s+(\S+))?/, (msg, match) => {
 
   const welcome = [
     "<b>✦ N E X O R A</b>",
-    "<i>Криптообмен • Быстро • Удобно</i>",
     "",
     "Добро пожаловать! 👋",
     "Покупайте и продавайте USDT, следите за заявками и управляйте балансом в одном приложении.",
@@ -926,6 +925,24 @@ app.post("/api/crypto-pay/webhook/:secret", (req, res) => {
     console.error("Crypto Pay webhook processing error:", error.message);
     return res.sendStatus(500);
   }
+});
+
+// Return the status of one deposit owned by the authenticated Telegram user.
+app.post("/api/deposits/status", (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: "Не удалось подтвердить Telegram." });
+  const paymentId = String(req.body.paymentId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(paymentId)) return res.status(400).json({ error: "Некорректный идентификатор платежа." });
+  const deposit = deposits.find(item => item.paymentId === paymentId && String(item.userId) === String(user.id));
+  if (!deposit) return res.status(404).json({ error: "Платёж не найден." });
+  res.set("Cache-Control", "no-store");
+  return res.json({
+    status: deposit.status,
+    amount: deposit.amount,
+    asset: deposit.asset,
+    expiresAt: deposit.expiresAt,
+    paidAt: deposit.paidAt || null
+  });
 });
 
 // Create order
