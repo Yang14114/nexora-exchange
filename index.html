@@ -336,7 +336,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     <button class="secondary" id="refreshAdminOverview" type="button">↻ Обновить операционный центр</button>
     <p class="muted" id="adminOverviewUpdated" style="margin:10px 1px 0"></p>
   </div>
-\n  <div class="panel" id="referralPanel">
+
+  <div class="panel" id="referralPanel">
     <h2>🎁 Пригласить друга</h2><p class="muted">Персональная ссылка и счётчик регистраций. Денежные бонусы пока не начисляются автоматически.</p>
     <div class="inputbox"><input id="referralLink" type="text" readonly value="Загрузка ссылки…"></div>
     <div class="balance-grid"><div class="balance-box"><small>Приглашено пользователей</small><strong id="referralCount">—</strong></div></div>
@@ -710,7 +711,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       panel.style.display='block';document.getElementById('adminOverviewUpdated').textContent='Не удалось обновить данные: '+error.message;
     }
   }
-\n  let activityFilter='all', activityItems=[];
+
+  let activityFilter='all', activityItems=[];
   function renderActivity(){
     const list=document.getElementById('activityList');list.replaceChildren();
     const filtered=activityItems.filter(item=>activityFilter==='all'||item.kind===activityFilter);
@@ -782,7 +784,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   const starfield=document.getElementById("starfield");
   if(starfield){for(let i=0;i<34;i++){const star=document.createElement("i");star.style.left=(Math.random()*100)+"%";star.style.animationDuration=(5+Math.random()*8)+"s";star.style.animationDelay=(-Math.random()*13)+"s";star.style.opacity=(.35+Math.random()*.6).toFixed(2);star.style.transform="scale("+(0.7+Math.random()*1.5).toFixed(2)+")";starfield.appendChild(star);}}
   document.getElementById('saveAdminRates').addEventListener('click',saveAdminRates);
-  document.getElementById('refreshAdminStats').addEventListener('click',()=>{loadAdminStats();loadAdminOverview();});\n  document.getElementById('refreshAdminOverview').addEventListener('click',loadAdminOverview);
+  document.getElementById('refreshAdminStats').addEventListener('click',()=>{loadAdminStats();loadAdminOverview();});
+  document.getElementById('refreshAdminOverview').addEventListener('click',loadAdminOverview);
   document.getElementById('copyReferral').addEventListener('click',async()=>{
     const link=document.getElementById('referralLink').value;
     if(!link||!link.startsWith('https://'))return showToast('Ссылка ещё не загружена.');
