@@ -771,7 +771,55 @@ app.post("/api/admin/stats", (req, res) => {
   });
 });
 
-// Referral overview. Registration tracking is enabled; monetary rewards are not.
+
+// Admin operational dashboard: aggregated metrics and a small, sanitized recent activity feed.
+app.post("/api/admin/overview", (req, res) => {
+  const user = getUser(req);
+  if (!user || String(user.id) !== String(ADMIN_CHAT_ID)) {
+    return res.status(403).json({ error: "Нет доступа." });
+  }
+  const now = new Date();
+  const dayKeys = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(now);
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - (6 - index));
+    return date.toISOString().slice(0, 10);
+  });
+  const dailyOrders = dayKeys.map(key => ({
+    date: key,
+    label: new Date(key + "T12:00:00").toLocaleDateString("ru-RU", { weekday: "short" }).replace(".", ""),
+    count: orders.filter(order => String(order.createdAt || "").slice(0, 10) === key).length
+  }));
+  const paidDeposits = deposits.filter(item => item.status === "paid");
+  const pendingOrders = orders.filter(order => !["completed", "rejected"].includes(order.status)).length;
+  const pendingDeposits = deposits.filter(item => item.status === "pending").length;
+  res.set("Cache-Control", "no-store");
+  res.json({
+    pendingOrders,
+    pendingDeposits,
+    paidDepositVolume: Number(paidDeposits.reduce((sum, item) => sum + Number(item.amount || 0), 0).toFixed(6)),
+    referralCount: Object.keys(referrals.users || {}).length,
+    dailyOrders,
+    recentOrders: orders.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 8).map(order => ({
+      id: order.id,
+      userId: String(order.userId),
+      username: String(order.username || "").slice(0, 32),
+      direction: order.direction,
+      amount: Number(order.amount || 0),
+      result: Number(order.result || 0),
+      status: order.status,
+      createdAt: order.createdAt
+    })),
+    recentDeposits: deposits.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 6).map(item => ({
+      userId: String(item.userId),
+      amount: Number(item.amount || 0),
+      status: item.status,
+      createdAt: item.createdAt
+    })),
+    updatedAt: new Date().toISOString()
+  });
+});
+\n// Referral overview. Registration tracking is enabled; monetary rewards are not.
 app.post("/api/my-referrals", (req, res) => {
   const user = getUser(req);
   if (!user) return res.status(401).json({ error: "Telegram authorization failed" });
