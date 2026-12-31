@@ -332,6 +332,12 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
         <div class="admin-section-title">Последние пополнения <span>Crypto Pay</span></div>
         <div class="admin-list" id="adminRecentDeposits"><div class="admin-empty">Загрузка платежей…</div></div>
       </div>
+      <div>
+        <div class="admin-section-title">Клиенты <span id="adminClientsCount"></span></div>
+        <div class="inputbox" style="margin-top:9px"><input id="adminClientSearch" type="search" placeholder="Поиск по ID или имени клиента" aria-label="Поиск клиента"></div>
+        <div class="admin-list" id="adminClientsList"><div class="admin-empty">Загрузка клиентов…</div></div>
+      </div>
+      <button class="secondary" id="exportAdminCsv" type="button">⇩ Экспорт последних операций CSV</button>
     </div>
     <button class="secondary" id="refreshAdminOverview" type="button">↻ Обновить операционный центр</button>
     <p class="muted" id="adminOverviewUpdated" style="margin:10px 1px 0"></p>
