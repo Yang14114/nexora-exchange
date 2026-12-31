@@ -181,6 +181,13 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .admin-status{display:inline-block;padding:4px 7px;border-radius:20px;background:#123d35;color:#9cf3ce;font-size:9px}
 .admin-status.pending{background:#463b1b;color:#f5d58b}
 .admin-status.rejected{background:#48252b;color:#ffaaaa}
+
+.admin-client-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.admin-client-actions button{margin:0;padding:10px;font-size:11px}
+.admin-client-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:9px}
+.admin-client-metric{padding:11px;border:1px solid #20504d;border-radius:13px;background:#081f23}
+.admin-client-metric small{display:block;color:var(--muted);font-size:10px;margin-bottom:6px}
+.admin-client-metric strong{font-size:15px}
 </style>
 </head>
 <body>
@@ -348,10 +355,21 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       <button class="secondary" id="exportAdminCsv" type="button">⇩ Экспорт последних операций CSV</button>
       <div id="adminClientDetail" class="panel" style="display:none;margin:0;background:#0a252b">
         <div class="admin-toolbar"><div><h2 id="adminClientTitle">Карточка клиента</h2><p class="muted" id="adminClientMeta" style="margin:5px 0 0"></p></div><button class="status-refresh" id="closeAdminClient" type="button" aria-label="Закрыть карточку">×</button></div>
+        <div class="admin-client-actions">
+          <button class="secondary" id="copyAdminClientId" type="button">⧉ Скопировать ID</button>
+          <button class="secondary" id="openAdminTelegram" type="button">↗ Открыть Telegram</button>
+        </div>
         <div class="balance-grid">
           <div class="balance-box usdt"><small>Баланс USDT</small><strong id="adminClientUsdt">—</strong></div>
           <div class="balance-box rub"><small>Баланс RUB</small><strong id="adminClientRub">—</strong></div>
         </div>
+        <div class="admin-client-metrics">
+          <div class="admin-client-metric"><small>Пополнено Crypto Pay</small><strong id="adminClientDeposited">—</strong></div>
+          <div class="admin-client-metric"><small>Завершено заявок</small><strong id="adminClientCompleted">—</strong></div>
+          <div class="admin-client-metric"><small>Покупки USDT</small><strong id="adminClientBuys">—</strong></div>
+          <div class="admin-client-metric"><small>Продажи USDT</small><strong id="adminClientSells">—</strong></div>
+        </div>
+        <p class="muted" id="adminClientLastActivity" style="margin:10px 1px 0"></p>
         <div class="admin-section-title">Заявки клиента</div><div class="admin-list" id="adminClientOrders"></div>
         <div class="admin-section-title">Движения баланса</div><div class="admin-list" id="adminClientLedger"></div>
         <div class="admin-section-title">Пополнения Crypto Pay</div><div class="admin-list" id="adminClientDeposits"></div>
@@ -706,7 +724,9 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 
 
 
+  let selectedAdminClientId='';
   async function openAdminClient(userId){
+    selectedAdminClientId=String(userId);
     const panel=document.getElementById('adminClientDetail');panel.style.display='block';
     document.getElementById('adminClientTitle').textContent='Загрузка клиента…';
     document.getElementById('adminClientMeta').textContent='Telegram ID '+userId;
@@ -717,6 +737,11 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       document.getElementById('adminClientMeta').textContent=(client.username?'@'+client.username+' · ':'')+'Telegram ID '+client.userId+' · '+fmt(client.orderCount)+' заявок';
       document.getElementById('adminClientUsdt').textContent=fmt(client.usdt);
       document.getElementById('adminClientRub').textContent=fmt(client.rub);
+      document.getElementById('adminClientDeposited').textContent=fmt(client.paidDepositTotal||0)+' USDT';
+      document.getElementById('adminClientCompleted').textContent=fmt(client.completedOrders||0);
+      document.getElementById('adminClientBuys').textContent=fmt(client.completedBuys||0);
+      document.getElementById('adminClientSells').textContent=fmt(client.completedSells||0);
+      document.getElementById('adminClientLastActivity').textContent=client.lastActivity?'Последняя активность: '+new Date(client.lastActivity).toLocaleString('ru-RU'):'Активность пока не зафиксирована';
       const renderRows=(id,items,empty,mapper)=>{
         const list=document.getElementById(id);list.replaceChildren();
         if(!items.length){list.appendChild(adminNode('div','admin-empty',empty));return;}
@@ -916,6 +941,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('adminClientSearch').addEventListener('input',renderAdminClients);
   document.getElementById('exportAdminCsv').addEventListener('click',exportAdminCsv);
   document.getElementById('closeAdminClient').addEventListener('click',()=>{document.getElementById('adminClientDetail').style.display='none';});
+  document.getElementById('copyAdminClientId').addEventListener('click',async()=>{if(!selectedAdminClientId)return;try{await navigator.clipboard.writeText(selectedAdminClientId);showToast('ID клиента скопирован.');}catch(error){showToast('Не удалось скопировать ID.');}});
+  document.getElementById('openAdminTelegram').addEventListener('click',()=>{if(selectedAdminClientId)window.open('tg://user?id='+encodeURIComponent(selectedAdminClientId),'_blank');});
   document.getElementById('copyReferral').addEventListener('click',async()=>{
     const link=document.getElementById('referralLink').value;
     if(!link||!link.startsWith('https://'))return showToast('Ссылка ещё не загружена.');
