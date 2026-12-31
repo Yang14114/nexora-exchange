@@ -87,7 +87,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .step b{display:block;font-size:11px;margin:7px 0 4px}
 .step small{display:block;color:var(--muted);font-size:10px;line-height:1.35}
 .bottom{position:fixed;z-index:4;bottom:0;left:0;right:0;padding:9px 8px calc(9px + env(safe-area-inset-bottom));background:#071d20ed;border-top:1px solid #1c5552;backdrop-filter:blur(16px)}
-.nav{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.nav{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
 .nav button{border:0;background:transparent;color:#83a8a4;border-radius:12px;padding:7px 2px 5px;font-size:10px;font-weight:650;display:grid;justify-items:center;gap:4px}
 .nav button .ico{font-size:19px;line-height:1.1}.nav button.active{color:var(--green);background:#123b35}
 .panel h2{font-size:16px;margin:0 0 7px}.muted{color:var(--muted);font-size:12px;line-height:1.5}
@@ -119,6 +119,32 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(min-width:520px){.app{padding-top:30px}.card{padding:20px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+/* Activity center */
+.activity-hero{padding:18px;border:1px solid #28665d;border-radius:20px;background:radial-gradient(circle at 90% 0%,#1a786455,transparent 45%),linear-gradient(145deg,#103c39,#0a252b);margin:14px 0}
+.activity-hero-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.activity-kicker{font-size:10px;letter-spacing:1.4px;color:#8dcfc0;font-weight:800}
+.activity-total{font-size:28px;font-weight:900;letter-spacing:-.8px;margin-top:8px}
+.activity-caption{font-size:11px;color:var(--muted);margin-top:4px}
+.activity-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+.activity-metric{background:#0b292d;border:1px solid #20504d;border-radius:15px;padding:13px}
+.activity-metric small{display:block;color:var(--muted);font-size:10px;margin-bottom:7px}
+.activity-metric strong{font-size:19px}
+.activity-filters{display:flex;gap:7px;overflow:auto;padding:2px 0 10px}
+.activity-filters button{flex:0 0 auto;border:1px solid #24574f;border-radius:20px;padding:8px 13px;background:#0b292d;color:var(--muted);font-size:11px;font-weight:750}
+.activity-filters button.active{background:#174b43;color:var(--green);border-color:#3a907a}
+.activity-entry{display:flex;align-items:flex-start;gap:11px;padding:13px 0;border-bottom:1px solid #20504d}
+.activity-entry:last-child{border-bottom:0}
+.activity-icon{width:36px;height:36px;flex:0 0 36px;border-radius:12px;background:#123d36;display:grid;place-items:center;color:var(--green);font-size:17px}
+.activity-icon.order-icon{background:#12384b;color:#81d9ff}
+.activity-entry-main{min-width:0;flex:1}
+.activity-entry-title{font-size:12px;font-weight:800}
+.activity-entry-meta{font-size:10px;color:var(--muted);margin-top:4px}
+.activity-entry-amount{font-size:12px;font-weight:850;white-space:nowrap}
+.activity-empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:12px}
+.activity-link{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 0;border:0;border-bottom:1px solid #20504d;background:transparent;color:var(--text);font-size:12px;text-align:left}
+.activity-link:last-child{border-bottom:0}
+@media(max-width:370px){.nav button{font-size:9px}.nav button .ico{font-size:17px}.activity-total{font-size:24px}}
 </style>
 </head>
 <body>
@@ -262,7 +288,35 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   <div class="panel"><div class="profile-row"><span>Платформа</span><b>Telegram Mini App</b></div><div class="profile-row"><span>Статус</span><b style="color:var(--green)">Активен</b></div></div>
   <p class="muted">Баланс отображает внутренние записи системы и не является подтверждением фактического перевода денег.</p>
 </section>
-<section class="page" id="supportPage">
+
+<section class="page" id="activityPage">
+  <h1>Центр активности</h1>
+  <p class="sub">Все движения баланса и заявки в одном месте.</p>
+  <section class="activity-hero">
+    <div class="activity-hero-top"><div><div class="activity-kicker">ВАША АКТИВНОСТЬ</div><div class="activity-total" id="activityTotal">—</div><div class="activity-caption">операций и заявок в истории</div></div><div style="font-size:34px">✦</div></div>
+  </section>
+  <div class="activity-metrics">
+    <div class="activity-metric"><small>Активные заявки</small><strong id="activityActive">—</strong></div>
+    <div class="activity-metric"><small>Завершённые заявки</small><strong id="activityDone">—</strong></div>
+    <div class="activity-metric"><small>Зачислено USDT</small><strong id="activityIn">—</strong></div>
+    <div class="activity-metric"><small>Списано USDT</small><strong id="activityOut">—</strong></div>
+  </div>
+  <div class="panel" style="padding:15px">
+    <div class="activity-hero-top"><h2 style="margin:0">История операций</h2><button class="status-refresh" id="refreshActivity" type="button" aria-label="Обновить историю">↻</button></div>
+    <div class="activity-filters" role="group" aria-label="Фильтр истории">
+      <button class="active" type="button" data-activity-filter="all">Всё</button>
+      <button type="button" data-activity-filter="orders">Заявки</button>
+      <button type="button" data-activity-filter="ledger">Баланс</button>
+    </div>
+    <div id="activityList"><div class="activity-empty">Загружаем историю…</div></div>
+  </div>
+  <div class="panel">
+    <h2>Быстрые переходы</h2>
+    <button class="activity-link" type="button" data-go-page="ordersPage">Мои заявки <span>→</span></button>
+    <button class="activity-link" type="button" data-go-page="profilePage">Баланс и подробная история <span>→</span></button>
+  </div>
+</section>
+\n<section class="page" id="supportPage">
   <button class="secondary" id="backHomeFromSupport" type="button" style="margin:0 0 16px">← На главную</button>
   <h1>Поддержка</h1>
   <p class="sub">Мы поможем разобраться с вопросами по обмену и работе NEXORA.</p>
@@ -327,7 +381,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     window.scrollTo({top:0,behavior:'smooth'});
     if(page==='ordersPage')loadOrders();
     if(page==='requisitesPage')loadRequisites();
-    if(page==='profilePage')loadBalance();
+    if(page==='profilePage')loadBalance();\n    if(page==='activityPage')loadActivity();
   }
   function renderRates() {
     document.querySelectorAll('.rate strong.buy').forEach(node => node.textContent = fmt(RATE_BUY)+' ₽');
@@ -538,6 +592,47 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       document.getElementById('adminStatsUpdated').textContent='Обновлено: '+new Date(data.updatedAt).toLocaleString('ru-RU');
     }catch(error){/* admin-only endpoint */}
   }
+
+  let activityFilter='all', activityItems=[];
+  function renderActivity(){
+    const list=document.getElementById('activityList');list.replaceChildren();
+    const filtered=activityItems.filter(item=>activityFilter==='all'||item.kind===activityFilter);
+    if(!filtered.length){const empty=document.createElement('div');empty.className='activity-empty';empty.textContent='Пока нет операций в этой категории.';list.appendChild(empty);return;}
+    filtered.slice(0,60).forEach(item=>{
+      const row=document.createElement('div');row.className='activity-entry';
+      const ico=document.createElement('div');ico.className='activity-icon'+(item.kind==='orders'?' order-icon':'');ico.textContent=item.kind==='orders'?'⇄':(Number(item.amount)>=0?'↙':'↗');
+      const main=document.createElement('div');main.className='activity-entry-main';
+      const title=document.createElement('div');title.className='activity-entry-title';title.textContent=item.title;
+      const meta=document.createElement('div');meta.className='activity-entry-meta';meta.textContent=item.meta;
+      main.append(title,meta);
+      const amount=document.createElement('div');amount.className='activity-entry-amount';amount.textContent=item.amountText||'';
+      if(item.kind==='ledger')amount.style.color=Number(item.amount)>=0?'var(--green)':'#ff9999';
+      row.append(ico,main,amount);list.appendChild(row);
+    });
+  }
+  async function loadActivity(){
+    const list=document.getElementById('activityList');
+    if(!getInitData()){list.textContent='Откройте приложение через Telegram, чтобы увидеть историю.';return;}
+    list.textContent='Загружаем историю…';
+    try{
+      const [ordersData,balanceData]=await Promise.all([api('/api/my-orders'),api('/api/my-balance')]);
+      const orders=Array.isArray(ordersData.orders)?ordersData.orders:[];
+      const ledgerItems=Array.isArray(balanceData.history)?balanceData.history:Array.isArray(balanceData.ledger)?balanceData.ledger:[];
+      const active=orders.filter(o=>!['completed','rejected','cancelled'].includes(o.status)).length;
+      const done=orders.filter(o=>o.status==='completed').length;
+      const incoming=ledgerItems.filter(x=>String(x.currency||'').toUpperCase()==='USDT'&&Number(x.change??x.delta??x.amount??0)>0).reduce((a,x)=>a+Number(x.change??x.delta??x.amount??0),0);
+      const outgoing=ledgerItems.filter(x=>String(x.currency||'').toUpperCase()==='USDT'&&Number(x.change??x.delta??x.amount??0)<0).reduce((a,x)=>a+Math.abs(Number(x.change??x.delta??x.amount??0)),0);
+      document.getElementById('activityTotal').textContent=fmt(orders.length+ledgerItems.length);
+      document.getElementById('activityActive').textContent=fmt(active);
+      document.getElementById('activityDone').textContent=fmt(done);
+      document.getElementById('activityIn').textContent=fmt(incoming)+' USDT';
+      document.getElementById('activityOut').textContent=fmt(outgoing)+' USDT';
+      activityItems=[];
+      orders.forEach(o=>activityItems.push({kind:'orders',time:new Date(o.createdAt||0).getTime()||0,title:(o.direction==='buy'?'Покупка':'Продажа')+' USDT · '+statusLabel(o.status),meta:(o.createdAt?new Date(o.createdAt).toLocaleString('ru-RU'):'Дата не указана')+' · №'+String(o.id||'').slice(0,8),amountText:fmt(o.amount)+(o.direction==='buy'?' RUB':' USDT')}));
+      ledgerItems.forEach(x=>{const amount=Number(x.change??x.delta??x.amount??0);const date=x.createdAt||x.timestamp||x.date;activityItems.push({kind:'ledger',time:date?(isNaN(Number(date))?new Date(date).getTime():Number(date)):0,title:String(x.description||x.type||x.action||'Операция').replaceAll('_',' '),meta:date?new Date(isNaN(Number(date))?date:Number(date)).toLocaleString('ru-RU'):'Дата не указана',amount,amountText:(amount>0?'+':'')+fmt(amount)+' '+String(x.currency||'')});});
+      activityItems.sort((a,b)=>b.time-a.time);renderActivity();
+    }catch(error){list.textContent='Не удалось загрузить историю: '+error.message;}
+  }
   async function sendSupport(event){
     event.preventDefault();const input=document.getElementById('supportMessage');const button=document.getElementById('sendSupport');const message=input.value.trim();
     if(message.length<5)return showToast('Напишите сообщение подробнее.');
@@ -549,7 +644,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('buyTab').addEventListener('click',()=>setMode('buy'));
   document.getElementById('sellTab').addEventListener('click',()=>setMode('sell'));
   amount.addEventListener('input',calculate);mainBtn.addEventListener('click',createOrder);
-  document.getElementById('refreshOrders').addEventListener('click',loadOrders);
+  document.getElementById('refreshOrders').addEventListener('click',loadOrders);\n  document.getElementById('refreshActivity').addEventListener('click',loadActivity);\n  document.querySelectorAll('[data-activity-filter]').forEach(button=>button.addEventListener('click',()=>{activityFilter=button.dataset.activityFilter;document.querySelectorAll('[data-activity-filter]').forEach(b=>b.classList.toggle('active',b===button));renderActivity();}));\n  document.querySelectorAll('[data-go-page]').forEach(button=>button.addEventListener('click',()=>setPage(button.dataset.goPage)));
   document.getElementById('refreshRequisites').addEventListener('click',loadRequisites);
   document.getElementById('requisiteForm').addEventListener('submit',addRequisite);
   document.getElementById('refreshBalance').addEventListener('click',loadBalance);
