@@ -853,7 +853,40 @@ app.post("/api/admin/overview", (req, res) => {
   });
 });
 
-// Referral overview. Registration tracking is enabled; monetary rewards are not.
+
+app.post("/api/admin/client/:userId", (req, res) => {
+  const user = getUser(req);
+  if (!user || String(user.id) !== String(ADMIN_CHAT_ID)) {
+    return res.status(403).json({ error: "Нет доступа." });
+  }
+  const userId = String(req.params.userId || "");
+  if (!/^\\d{1,24}$/.test(userId)) return res.status(400).json({ error: "Некорректный ID клиента." });
+  const clientOrders = orders.filter(order => String(order.userId) === userId);
+  const lastOrder = clientOrders.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
+  const client = {
+    userId,
+    name: String(lastOrder?.name || "").slice(0, 60),
+    username: String(lastOrder?.username || "").slice(0, 32),
+    orderCount: clientOrders.length,
+    usdt: Number(balances[userId]?.USDT || 0),
+    rub: Number(balances[userId]?.RUB || 0)
+  };
+  res.set("Cache-Control", "no-store");
+  res.json({
+    client,
+    orders: clientOrders.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 10).map(order => ({
+      id: order.id, direction: order.direction, amount: Number(order.amount || 0),
+      result: Number(order.result || 0), status: order.status, createdAt: order.createdAt
+    })),
+    ledger: ledger.filter(item => String(item.userId) === userId)
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 10)
+      .map(item => ({ type: item.type, description: item.description, currency: item.currency, change: Number(item.change || 0), createdAt: item.createdAt })),
+    deposits: deposits.filter(item => String(item.userId) === userId)
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)).slice(0, 8)
+      .map(item => ({ amount: Number(item.amount || 0), status: item.status, createdAt: item.createdAt }))
+  });
+});
+\n// Referral overview. Registration tracking is enabled; monetary rewards are not.
 app.post("/api/my-referrals", (req, res) => {
   const user = getUser(req);
   if (!user) return res.status(401).json({ error: "Telegram authorization failed" });
