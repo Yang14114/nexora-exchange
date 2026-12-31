@@ -819,7 +819,8 @@ app.post("/api/admin/overview", (req, res) => {
     updatedAt: new Date().toISOString()
   });
 });
-\n// Referral overview. Registration tracking is enabled; monetary rewards are not.
+
+// Referral overview. Registration tracking is enabled; monetary rewards are not.
 app.post("/api/my-referrals", (req, res) => {
   const user = getUser(req);
   if (!user) return res.status(401).json({ error: "Telegram authorization failed" });
