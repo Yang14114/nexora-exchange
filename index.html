@@ -142,6 +142,11 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .activity-entry-meta{font-size:10px;color:var(--muted);margin-top:4px}
 .activity-entry-amount{font-size:12px;font-weight:850;white-space:nowrap}
 .activity-empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:12px}
+.activity-tools{display:grid;grid-template-columns:1fr 125px;gap:8px;margin:14px 0 8px}
+.activity-tools input,.activity-tools select{min-width:0;width:100%;background:#081f23;border:1px solid #20504d;border-radius:11px;padding:11px 10px;color:var(--text);font-size:11px;outline:none}
+.activity-export{margin:0 0 12px;padding:10px;font-size:11px}
+.support-divider{display:flex;align-items:center;gap:10px;color:#729b96;font-size:10px;margin:18px 0 0}
+.support-divider:before,.support-divider:after{content:"";height:1px;flex:1;background:#20504d}
 .activity-link{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 0;border:0;border-bottom:1px solid #20504d;background:transparent;color:var(--text);font-size:12px;text-align:left}
 .activity-link:last-child{border-bottom:0}
 @media(max-width:370px){.nav button{font-size:9px}.nav button .ico{font-size:17px}.activity-total{font-size:24px}}
@@ -378,6 +383,11 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   </div>
   <div class="panel" style="padding:15px">
     <div class="activity-hero-top"><h2 style="margin:0">История операций</h2><button class="status-refresh" id="refreshActivity" type="button" aria-label="Обновить историю">↻</button></div>
+    <div class="activity-tools">
+      <input id="activitySearch" type="search" placeholder="Поиск по операциям" aria-label="Поиск по истории">
+      <select id="activityPeriod" aria-label="Период истории"><option value="all">За всё время</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="90">90 дней</option></select>
+    </div>
+    <button class="secondary activity-export" id="exportActivityCsv" type="button">⇩ Скачать выписку CSV</button>
     <div class="activity-filters" role="group" aria-label="Фильтр истории">
       <button class="active" type="button" data-activity-filter="all">Всё</button>
       <button type="button" data-activity-filter="orders">Заявки</button>
@@ -398,8 +408,14 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   <p class="sub">Мы поможем разобраться с вопросами по обмену и работе NEXORA.</p>
   <div class="panel support-card">
     <div class="support-symbol">✦</div>
-    <h2>Связаться с администратором</h2>
-    <p class="muted">Нажмите кнопку ниже, чтобы открыть личный профиль администратора в Telegram и написать напрямую.</p>
+    <h2>Написать в поддержку</h2>
+    <p class="muted">Опишите вопрос — обращение будет передано администратору прямо из приложения.</p>
+    <form id="supportForm" class="formgap" style="text-align:left">
+      <div><label for="supportMessage">Ваше сообщение</label><textarea id="supportMessage" rows="4" maxlength="2000" placeholder="Например: вопрос по заявке или пополнению…" required style="width:100%;resize:vertical;background:#081f23;border:1px solid #20504d;border-radius:12px;padding:13px;color:var(--text);font:inherit;font-size:13px;outline:none"></textarea></div>
+      <button class="cta" id="sendSupport" type="submit">Отправить обращение</button>
+      <p class="muted" id="supportResult" aria-live="polite"></p>
+    </form>
+    <div class="support-divider">Или напишите напрямую</div>
     <a class="support-link" href="https://t.me/Juggaoff" target="_blank" rel="noopener noreferrer">Открыть профиль администратора <span>↗</span></a>
     <p class="muted support-hint">Профиль: @Juggaoff</p>
   </div>
@@ -788,7 +804,10 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   let activityFilter='all', activityItems=[];
   function renderActivity(){
     const list=document.getElementById('activityList');list.replaceChildren();
-    const filtered=activityItems.filter(item=>activityFilter==='all'||item.kind===activityFilter);
+    const query=(document.getElementById('activitySearch')?.value||'').trim().toLowerCase();
+    const period=Number(document.getElementById('activityPeriod')?.value||0);
+    const cutoff=period?Date.now()-period*86400000:0;
+    const filtered=activityItems.filter(item=>(activityFilter==='all'||item.kind===activityFilter)&&(!cutoff||item.time>=cutoff)&&(!query||(item.title+' '+item.meta+' '+item.amountText).toLowerCase().includes(query)));
     if(!filtered.length){const empty=document.createElement('div');empty.className='activity-empty';empty.textContent='Пока нет операций в этой категории.';list.appendChild(empty);return;}
     filtered.slice(0,60).forEach(item=>{
       const row=document.createElement('div');row.className='activity-entry';
@@ -829,15 +848,31 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     event.preventDefault();const input=document.getElementById('supportMessage');const button=document.getElementById('sendSupport');const message=input.value.trim();
     if(message.length<5)return showToast('Напишите сообщение подробнее.');
     button.disabled=true;button.textContent='Отправляем…';
-    try{const data=await api('/api/support',{body:{initData:getInitData(),message}});input.value='';document.getElementById('supportResult').textContent='Обращение отправлено. Номер: '+data.ticketId;showToast('Сообщение передано поддержке.');}
+    try{const data=await api('/api/support',{body:{initData:getInitData(),message}});input.value='';document.getElementById('supportResult').textContent='Обращение отправлено. Номер: '+data.ticketId+'. Ответ придёт в Telegram.';showToast('Обращение передано поддержке.');}
     catch(error){showToast(error.message);}
-    finally{button.disabled=false;button.textContent='Отправить в поддержку';}
+    finally{button.disabled=false;button.textContent='Отправить обращение';}
+  }
+  function exportActivityCsv(){
+    const query=(document.getElementById('activitySearch')?.value||'').trim().toLowerCase();
+    const period=Number(document.getElementById('activityPeriod')?.value||0);
+    const cutoff=period?Date.now()-period*86400000:0;
+    const rows=[['Тип','Операция','Дата','Сумма','Детали']];
+    const items=activityItems.filter(item=>(activityFilter==='all'||item.kind===activityFilter)&&(!cutoff||item.time>=cutoff)&&(!query||(item.title+' '+item.meta+' '+item.amountText).toLowerCase().includes(query)));
+    items.forEach(item=>rows.push([item.kind==='orders'?'Заявка':'Баланс',item.title,new Date(item.time).toISOString(),item.amountText,item.meta]));
+    const csv='\\uFEFF'+rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(';')).join('\\r\\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});const url=URL.createObjectURL(blob);
+    const link=document.createElement('a');link.href=url;link.download='nexora-vypiska-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    showToast('Выписка подготовлена: '+items.length+' записей.');
   }
   document.getElementById('buyTab').addEventListener('click',()=>setMode('buy'));
   document.getElementById('sellTab').addEventListener('click',()=>setMode('sell'));
   amount.addEventListener('input',calculate);mainBtn.addEventListener('click',createOrder);
   document.getElementById('refreshOrders').addEventListener('click',loadOrders);
   document.getElementById('refreshActivity').addEventListener('click',loadActivity);
+  document.getElementById('activitySearch').addEventListener('input',renderActivity);
+  document.getElementById('activityPeriod').addEventListener('change',renderActivity);
+  document.getElementById('exportActivityCsv').addEventListener('click',exportActivityCsv);
+  document.getElementById('supportForm').addEventListener('submit',sendSupport);
   document.querySelectorAll('[data-activity-filter]').forEach(button=>button.addEventListener('click',()=>{activityFilter=button.dataset.activityFilter;document.querySelectorAll('[data-activity-filter]').forEach(b=>b.classList.toggle('active',b===button));renderActivity();}));
   document.querySelectorAll('[data-go-page]').forEach(button=>button.addEventListener('click',()=>setPage(button.dataset.goPage)));
   document.getElementById('refreshRequisites').addEventListener('click',loadRequisites);
