@@ -790,7 +790,39 @@ app.post("/api/admin/overview", (req, res) => {
     label: new Date(key + "T12:00:00").toLocaleDateString("ru-RU", { weekday: "short" }).replace(".", ""),
     count: orders.filter(order => String(order.createdAt || "").slice(0, 10) === key).length
   }));
-  const paidDeposits = deposits.filter(item => item.status === "paid");
+
+  const clientMap = new Map();
+  const touchClient = (id, date) => {
+    const key = String(id);
+    if (!key || key === "undefined") return;
+    if (!clientMap.has(key)) clientMap.set(key, {
+      userId: key, name: "", username: "", orderCount: 0,
+      usdt: Number(balances[key]?.USDT || 0), rub: Number(balances[key]?.RUB || 0),
+      lastActivity: null, lastActivityMs: 0
+    });
+    const client = clientMap.get(key);
+    const time = date ? new Date(date).getTime() : 0;
+    if (Number.isFinite(time) && time > client.lastActivityMs) {
+      client.lastActivityMs = time;
+      client.lastActivity = new Date(time).toISOString();
+    }
+    return client;
+  };
+  orders.forEach(order => {
+    const client = touchClient(order.userId, order.createdAt);
+    client.orderCount++;
+    if (order.name) client.name = String(order.name).slice(0, 60);
+    if (order.username) client.username = String(order.username).slice(0, 32);
+  });
+  deposits.forEach(item => touchClient(item.userId, item.createdAt));
+  ledger.forEach(item => touchClient(item.userId, item.createdAt));
+  Object.keys(balances).forEach(id => touchClient(id, null));
+  Object.keys(referrals.users || {}).forEach(id => touchClient(id, referrals.users[id]?.createdAt));
+  const clients = Array.from(clientMap.values())
+    .sort((a, b) => b.lastActivityMs - a.lastActivityMs)
+    .slice(0, 50)
+    .map(({ lastActivityMs, ...client }) => client);
+\n  const paidDeposits = deposits.filter(item => item.status === "paid");
   const pendingOrders = orders.filter(order => !["completed", "rejected"].includes(order.status)).length;
   const pendingDeposits = deposits.filter(item => item.status === "pending").length;
   res.set("Cache-Control", "no-store");
