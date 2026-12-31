@@ -822,7 +822,8 @@ app.post("/api/admin/overview", (req, res) => {
     .sort((a, b) => b.lastActivityMs - a.lastActivityMs)
     .slice(0, 50)
     .map(({ lastActivityMs, ...client }) => client);
-\n  const paidDeposits = deposits.filter(item => item.status === "paid");
+
+  const paidDeposits = deposits.filter(item => item.status === "paid");
   const pendingOrders = orders.filter(order => !["completed", "rejected"].includes(order.status)).length;
   const pendingDeposits = deposits.filter(item => item.status === "pending").length;
   res.set("Cache-Control", "no-store");
