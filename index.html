@@ -655,7 +655,35 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   }
 
 
-  function adminNode(tag,className,text){
+
+  let adminClients=[];
+  function renderAdminClients(){
+    const query=document.getElementById('adminClientSearch').value.trim().toLowerCase();
+    const list=document.getElementById('adminClientsList');list.replaceChildren();
+    const filtered=adminClients.filter(client=>[client.userId,client.name,client.username].join(' ').toLowerCase().includes(query));
+    if(!filtered.length){list.appendChild(adminNode('div','admin-empty','Клиенты не найдены.'));return;}
+    filtered.slice(0,30).forEach(client=>{
+      const row=adminNode('div','admin-row');
+      row.appendChild(adminNode('div','admin-row-icon','♙'));
+      const main=adminNode('div','admin-row-main');
+      main.appendChild(adminNode('strong','',client.name|| (client.username?'@'+client.username:'Клиент '+client.userId.slice(-5))));
+      main.appendChild(adminNode('small','',(client.username?'@'+client.username+' · ':'')+'ID '+client.userId+' · '+fmt(client.orderCount)+' заявок'));
+      const side=adminNode('div','admin-row-side');
+      side.appendChild(adminNode('b','',fmt(client.usdt)+' USDT'));
+      side.appendChild(adminNode('small','',fmt(client.rub)+' RUB'));
+      row.append(main,side);list.appendChild(row);
+    });
+  }
+  function exportAdminCsv(){
+    const rows=[['Тип','ID клиента','Имя','Направление','Сумма','Результат','Статус','Дата']];
+    (window.adminExportData?.orders||[]).forEach(o=>rows.push(['Заявка',o.userId,o.username||'',o.direction,o.amount,o.result,o.status,o.createdAt]));
+    (window.adminExportData?.deposits||[]).forEach(d=>rows.push(['Пополнение',d.userId,'','Crypto Pay',d.amount,'USDT',d.status,d.createdAt]));
+    const csv='\\uFEFF'+rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(';')).join('\\r\\n');
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='nexora-operations-'+new Date().toISOString().slice(0,10)+'.csv';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    showToast('Экспорт CSV подготовлен.');
+  }
+\n  function adminNode(tag,className,text){
     const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=String(text);return node;
   }
   function adminStatusLabel(status){
@@ -665,7 +693,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     if(!getInitData())return;
     const panel=document.getElementById('adminOpsPanel');
     try{
-      const data=await api('/api/admin/overview');
+      const data=await api('/api/admin/overview');\n      window.adminExportData={orders:data.recentOrders||[],deposits:data.recentDeposits||[]};\n      adminClients=data.clients||[];document.getElementById('adminClientsCount').textContent=fmt(adminClients.length)+' найдено';renderAdminClients();
       panel.style.display='block';
       document.getElementById('opsPendingOrders').textContent=fmt(data.pendingOrders);
       document.getElementById('opsPendingDeposits').textContent=fmt(data.pendingDeposits);
@@ -785,7 +813,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   if(starfield){for(let i=0;i<34;i++){const star=document.createElement("i");star.style.left=(Math.random()*100)+"%";star.style.animationDuration=(5+Math.random()*8)+"s";star.style.animationDelay=(-Math.random()*13)+"s";star.style.opacity=(.35+Math.random()*.6).toFixed(2);star.style.transform="scale("+(0.7+Math.random()*1.5).toFixed(2)+")";starfield.appendChild(star);}}
   document.getElementById('saveAdminRates').addEventListener('click',saveAdminRates);
   document.getElementById('refreshAdminStats').addEventListener('click',()=>{loadAdminStats();loadAdminOverview();});
-  document.getElementById('refreshAdminOverview').addEventListener('click',loadAdminOverview);
+  document.getElementById('refreshAdminOverview').addEventListener('click',loadAdminOverview);\n  document.getElementById('adminClientSearch').addEventListener('input',renderAdminClients);\n  document.getElementById('exportAdminCsv').addEventListener('click',exportAdminCsv);
   document.getElementById('copyReferral').addEventListener('click',async()=>{
     const link=document.getElementById('referralLink').value;
     if(!link||!link.startsWith('https://'))return showToast('Ссылка ещё не загружена.');
