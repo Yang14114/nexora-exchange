@@ -31,6 +31,7 @@ const LEDGER_FILE = path.join(DATA_DIR, "balance-ledger.json");
 const RATES_FILE = path.join(DATA_DIR, "rates.json");
 const REFERRALS_FILE = path.join(DATA_DIR, "referrals.json");
 const DEPOSITS_FILE = path.join(DATA_DIR, "crypto-deposits.json");
+const SUPPORT_TICKETS_FILE = path.join(DATA_DIR, "support-tickets.json");
 const CRYPTO_PAY_API_TOKEN = process.env.CRYPTO_PAY_API_TOKEN;
 const CRYPTO_PAY_WEBHOOK_SECRET = process.env.CRYPTO_PAY_WEBHOOK_SECRET;
 
@@ -54,6 +55,8 @@ let ledger = loadData(LEDGER_FILE, []);
 let rates = loadData(RATES_FILE, { buy: 95, sell: 86 });
 let referrals = loadData(REFERRALS_FILE, { users: {} });
 let deposits = loadData(DEPOSITS_FILE, []);
+let supportTickets = loadData(SUPPORT_TICKETS_FILE, []);
+if (!Array.isArray(supportTickets)) supportTickets = [];
 if (!referrals || typeof referrals !== "object" || !referrals.users) referrals = { users: {} };
 if (!Number.isFinite(Number(rates.buy)) || Number(rates.buy) <= 0) rates.buy = 95;
 if (!Number.isFinite(Number(rates.sell)) || Number(rates.sell) <= 0) rates.sell = 86;
@@ -78,6 +81,10 @@ function saveBalances() {
 
 function saveLedger() {
   saveFile(LEDGER_FILE, ledger);
+}
+
+function saveSupportTickets() {
+  saveFile(SUPPORT_TICKETS_FILE, supportTickets);
 }
 
 // Telegram authorization
@@ -448,6 +455,9 @@ bot.onText(
 // Admin replies to payment prompt
 const pendingReplies = new Map();
 const pendingSupportReplies = new Map();
+supportTickets.filter(ticket => ticket.adminMessageId).forEach(ticket => {
+  pendingSupportReplies.set(ticket.adminMessageId, { userId: String(ticket.userId), id: ticket.id });
+});
 
 bot.on("message", async msg => {
   if (String(msg.chat.id) !== String(ADMIN_CHAT_ID)) return;
@@ -458,8 +468,15 @@ bot.on("message", async msg => {
     const replyText = msg.text.trim();
     if (replyText.length < 1 || replyText.length > 3000) return bot.sendMessage(ADMIN_CHAT_ID, "Ответ должен содержать от 1 до 3000 символов.");
     try {
-      await bot.sendMessage(supportTicket.userId, "💬 Ответ поддержки NEXORA\n\n" + replyText);
-      pendingSupportReplies.delete(msg.reply_to_message.message_id);
+      await bot.sendMessage(supportTicket.userId, "💬 Ответ поддержки по обращению #" + supportTicket.id + "\n\n" + replyText);
+      const ticket = supportTickets.find(item => item.id === supportTicket.id && String(item.userId) === String(supportTicket.userId));
+      if (ticket) {
+        ticket.replies = Array.isArray(ticket.replies) ? ticket.replies : [];
+        ticket.replies.push({ text: replyText, createdAt: new Date().toISOString() });
+        ticket.status = "answered";
+        ticket.updatedAt = new Date().toISOString();
+        saveSupportTickets();
+      }
       await bot.sendMessage(ADMIN_CHAT_ID, "✅ Ответ отправлен клиенту. Тикет: " + supportTicket.id);
     } catch (error) {
       await bot.sendMessage(ADMIN_CHAT_ID, "Не удалось отправить ответ клиенту: " + error.message);
@@ -931,6 +948,20 @@ app.post("/api/support", async (req, res) => {
   if (message.length < 5 || message.length > 2000) return res.status(400).json({ error: "Сообщение должно содержать от 5 до 2000 символов." });
   const ticketId = crypto.randomUUID().slice(0, 8).toUpperCase();
   const clientName = [user.first_name, user.last_name].filter(Boolean).join(" ") || "Пользователь";
+  const ticket = {
+    id: ticketId,
+    userId: String(user.id),
+    clientName,
+    username: String(user.username || ""),
+    message,
+    status: "open",
+    replies: [],
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    adminMessageId: null
+  };
+  supportTickets.push(ticket);
+  saveSupportTickets();
   try {
     const sent = await bot.sendMessage(ADMIN_CHAT_ID,
       "🆘 Обращение в поддержку NEXORA\nТикет: " + ticketId +
@@ -938,14 +969,41 @@ app.post("/api/support", async (req, res) => {
       (user.username ? "\n@" + user.username : "") + "\n\n" + message +
       "\n\nОтветьте на это сообщение, чтобы написать клиенту."
     );
+    ticket.adminMessageId = sent.message_id;
     pendingSupportReplies.set(sent.message_id, { userId: String(user.id), id: ticketId });
+    saveSupportTickets();
     return res.json({ success: true, ticketId });
   } catch (error) {
+    supportTickets = supportTickets.filter(item => item.id !== ticketId);
+    saveSupportTickets();
     console.error("Support forwarding error:", error.message);
     return res.status(502).json({ error: "Не удалось передать сообщение поддержке. Попробуйте позже." });
   }
 });
 
+
+
+app.post("/api/my-support-tickets", (req, res) => {
+  const user = getUser(req);
+  if (!user) return res.status(401).json({ error: "Telegram authorization failed" });
+  res.set("Cache-Control", "no-store");
+  const items = supportTickets
+    .filter(ticket => String(ticket.userId) === String(user.id))
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+    .slice(0, 30)
+    .map(ticket => ({
+      id: ticket.id,
+      message: ticket.message,
+      status: ticket.status,
+      createdAt: ticket.createdAt,
+      updatedAt: ticket.updatedAt,
+      replies: (Array.isArray(ticket.replies) ? ticket.replies : []).map(reply => ({
+        text: reply.text,
+        createdAt: reply.createdAt
+      }))
+    }));
+  return res.json({ tickets: items });
+});
 
 // Crypto Pay deposits
 app.post("/api/deposits/crypto", async (req, res) => {
