@@ -263,7 +263,10 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   <footer class="footer">NEXORA · Telegram Mini App<br>Заявки обрабатываются вручную</footer>
 </section>
 
-<section class="page" id="ordersPage"><h1>Мои заявки</h1><p class="sub">Ваши заявки и их текущие статусы.</p><div id="ordersList"><div class="panel empty"><div class="big">↗</div><h2>Загрузка заявок…</h2></div></div><button class="cta" id="refreshOrders" type="button" style="margin-top:4px">Обновить</button></section>
+<section class="page" id="ordersPage"><h1>Мои заявки</h1><p class="sub">Ваши заявки и их текущие статусы.</p>
+  <div class="activity-tools"><input id="orderSearch" type="search" placeholder="Поиск по номеру или сумме" aria-label="Поиск заявок"><select id="orderPeriod" aria-label="Период заявок"><option value="all">За всё время</option><option value="7">7 дней</option><option value="30">30 дней</option><option value="90">90 дней</option></select></div>
+  <div class="activity-filters" role="group" aria-label="Фильтр заявок"><button class="active" type="button" data-order-filter="all">Все</button><button type="button" data-order-filter="active">Активные</button><button type="button" data-order-filter="completed">Выполненные</button><button type="button" data-order-filter="rejected">Отклонённые</button></div>
+  <div class="muted" id="ordersCount" style="margin:0 2px 10px"></div><div id="ordersList"><div class="panel empty"><div class="big">↗</div><h2>Загрузка заявок…</h2></div></div><button class="cta" id="refreshOrders" type="button" style="margin-top:4px">Обновить</button></section>
 
 <section class="page" id="requisitesPage">
   <h1>Мои реквизиты</h1><p class="sub">Добавьте реквизиты для получения рублей при продаже USDT.</p>
@@ -541,8 +544,21 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     calculate();
   }
   function statusLabel(status) { const labels={new:'Новая',processing:'В обработке',awaiting_payment:'Ожидает оплаты',completed:'Выполнена',rejected:'Отклонена',cancelled:'Отменена'}; return labels[status] || status || 'Неизвестно'; }
+  let orderFilter='all', orderItems=[];
   function renderOrders(items) {
+    if(Array.isArray(items))orderItems=items;
     ordersList.replaceChildren();
+    const query=(document.getElementById('orderSearch')?.value||'').trim().toLowerCase();
+    const period=Number(document.getElementById('orderPeriod')?.value||0);
+    const cutoff=period?Date.now()-period*86400000:0;
+    const filtered=orderItems.filter(order=>{
+      const active=!['completed','rejected','cancelled'].includes(order.status);
+      const rejected=['rejected','cancelled'].includes(order.status);
+      const haystack=[order.id,order.direction,order.status,order.amount,order.result].join(' ').toLowerCase();
+      return (orderFilter==='all'||(orderFilter==='active'&&active)||(orderFilter==='completed'&&order.status==='completed')||(orderFilter==='rejected'&&rejected))&&(!cutoff||new Date(order.createdAt||0).getTime()>=cutoff)&&(!query||haystack.includes(query));
+    });
+    document.getElementById('ordersCount').textContent='Показано '+filtered.length+' из '+orderItems.length;
+    items=filtered;
     if (!items.length) { const empty=document.createElement('div'); empty.className='panel empty'; empty.innerHTML='<div class="big">↗</div><h2>Пока заявок нет</h2><p class="muted">Создайте заявку на обмен — она появится здесь.</p>'; ordersList.appendChild(empty); return; }
     items.forEach(order => {
       const card=document.createElement('article'); card.className='order'; const top=document.createElement('div'); top.className='order-top';
@@ -868,6 +884,9 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('sellTab').addEventListener('click',()=>setMode('sell'));
   amount.addEventListener('input',calculate);mainBtn.addEventListener('click',createOrder);
   document.getElementById('refreshOrders').addEventListener('click',loadOrders);
+  document.getElementById('orderSearch').addEventListener('input',()=>renderOrders());
+  document.getElementById('orderPeriod').addEventListener('change',()=>renderOrders());
+  document.querySelectorAll('[data-order-filter]').forEach(button=>button.addEventListener('click',()=>{orderFilter=button.dataset.orderFilter;document.querySelectorAll('[data-order-filter]').forEach(b=>b.classList.toggle('active',b===button));renderOrders();}));
   document.getElementById('refreshActivity').addEventListener('click',loadActivity);
   document.getElementById('activitySearch').addEventListener('input',renderActivity);
   document.getElementById('activityPeriod').addEventListener('change',renderActivity);
