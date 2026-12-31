@@ -860,7 +860,7 @@ app.post("/api/admin/client/:userId", (req, res) => {
     return res.status(403).json({ error: "Нет доступа." });
   }
   const userId = String(req.params.userId || "");
-  if (!/^\\d{1,24}$/.test(userId)) return res.status(400).json({ error: "Некорректный ID клиента." });
+  if (!/^\d{1,24}$/.test(userId)) return res.status(400).json({ error: "Некорректный ID клиента." });
   const clientOrders = orders.filter(order => String(order.userId) === userId);
   const lastOrder = clientOrders.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
   const client = {
