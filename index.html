@@ -187,6 +187,17 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .admin-row-actions select{flex:1;min-width:0;background:#081f23;border:1px solid #28605a;border-radius:9px;color:var(--text);padding:8px 7px;font-size:10px}
 .admin-row-actions button{border:1px solid #367e6b;background:#123d35;color:#a6f2d6;border-radius:9px;padding:8px 10px;font-size:10px;font-weight:800}
 .admin-row-actions button:disabled{opacity:.45}
+
+.support-ticket{padding:13px;border:1px solid #20504d;border-radius:14px;background:#092328;margin:9px 0}
+.support-ticket-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.support-ticket-id{font-size:11px;font-weight:850}
+.support-ticket-status{font-size:9px;padding:5px 8px;border-radius:20px;background:#463b1b;color:#f5d58b}
+.support-ticket-status.answered{background:#123d35;color:#9cf3ce}
+.support-ticket-message{font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+.support-ticket-date{font-size:9px;color:var(--muted)}
+.support-ticket-reply{border-left:2px solid #55f5c0;padding:8px 10px;margin-top:9px;background:#10352f;border-radius:0 10px 10px 0}
+.support-ticket-reply b{font-size:10px;color:#8cebc9}
+.support-ticket-reply p{font-size:11px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0 0}
 </style>
 </head>
 <body>
@@ -428,6 +439,11 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     <a class="support-link" href="https://t.me/Juggaoff" target="_blank" rel="noopener noreferrer">Открыть профиль администратора <span>↗</span></a>
     <p class="muted support-hint">Профиль: @Juggaoff</p>
   </div>
+
+  <div class="panel" id="supportTicketsPanel">
+    <div class="admin-toolbar"><div><h2>Мои обращения</h2><p class="muted" style="margin:5px 0 0">История сообщений и ответов поддержки.</p></div><button class="status-refresh" id="refreshSupportTickets" type="button" aria-label="Обновить обращения">↻</button></div>
+    <div id="supportTicketsList" style="margin-top:10px"><div class="admin-empty">Загрузка обращений…</div></div>
+  </div>
 </section>
 </main>
 
@@ -485,6 +501,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     if(page==='requisitesPage')loadRequisites();
     if(page==='profilePage')loadBalance();
     if(page==='activityPage')loadActivity();
+    if(page==='supportPage')loadSupportTickets();
   }
   function renderRates() {
     document.querySelectorAll('.rate strong.buy').forEach(node => node.textContent = fmt(RATE_BUY)+' ₽');
@@ -893,11 +910,38 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
       activityItems.sort((a,b)=>b.time-a.time);renderActivity();
     }catch(error){list.textContent='Не удалось загрузить историю: '+error.message;}
   }
+
+  function renderSupportTickets(items){
+    const list=document.getElementById('supportTicketsList');list.replaceChildren();
+    if(!items.length){list.appendChild(adminNode('div','admin-empty','Вы ещё не обращались в поддержку.'));return;}
+    items.forEach(ticket=>{
+      const card=adminNode('article','support-ticket');
+      const top=adminNode('div','support-ticket-top');
+      top.appendChild(adminNode('strong','support-ticket-id','Обращение #'+ticket.id));
+      top.appendChild(adminNode('span','support-ticket-status'+(ticket.status==='answered'?' answered':''),ticket.status==='answered'?'Есть ответ':'Открыто'));
+      card.appendChild(top);
+      card.appendChild(adminNode('div','support-ticket-message',ticket.message));
+      card.appendChild(adminNode('div','support-ticket-date','Создано: '+new Date(ticket.createdAt).toLocaleString('ru-RU')));
+      (ticket.replies||[]).forEach(reply=>{
+        const item=adminNode('div','support-ticket-reply');
+        item.appendChild(adminNode('b','','Ответ поддержки · '+new Date(reply.createdAt).toLocaleString('ru-RU')));
+        item.appendChild(adminNode('p','',reply.text));card.appendChild(item);
+      });
+      list.appendChild(card);
+    });
+  }
+  async function loadSupportTickets(){
+    const list=document.getElementById('supportTicketsList');
+    if(!getInitData()){list.textContent='Откройте приложение через Telegram, чтобы увидеть обращения.';return;}
+    try{const data=await api('/api/my-support-tickets');renderSupportTickets(Array.isArray(data.tickets)?data.tickets:[]);}
+    catch(error){showError(list,error.message);}
+  }
+
   async function sendSupport(event){
     event.preventDefault();const input=document.getElementById('supportMessage');const button=document.getElementById('sendSupport');const message=input.value.trim();
     if(message.length<5)return showToast('Напишите сообщение подробнее.');
     button.disabled=true;button.textContent='Отправляем…';
-    try{const data=await api('/api/support',{body:{initData:getInitData(),message}});input.value='';document.getElementById('supportResult').textContent='Обращение отправлено. Номер: '+data.ticketId+'. Ответ придёт в Telegram.';showToast('Обращение передано поддержке.');}
+    try{const data=await api('/api/support',{body:{initData:getInitData(),message}});input.value='';document.getElementById('supportResult').textContent='Обращение отправлено. Номер: '+data.ticketId+'. Ответ придёт в Telegram.';showToast('Обращение передано поддержке.');await loadSupportTickets();}
     catch(error){showToast(error.message);}
     finally{button.disabled=false;button.textContent='Отправить обращение';}
   }
@@ -933,6 +977,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('openProfile').addEventListener('click',()=>setPage('profilePage'));
   document.getElementById('openSupport').addEventListener('click',()=>setPage('supportPage'));
   document.getElementById('backHomeFromSupport').addEventListener('click',()=>setPage('homePage'));
+  document.getElementById('refreshSupportTickets').addEventListener('click',loadSupportTickets);
   document.getElementById('heroExchange').addEventListener('click',()=>setPage('exchangePage'));
   document.getElementById('heroTopup').addEventListener('click',()=>setPage('topupPage'));
   document.getElementById('createCryptoInvoice').addEventListener('click',createCryptoInvoice);
