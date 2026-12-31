@@ -98,7 +98,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .footer{text-align:center;color:#688f89;font-size:10px;margin:20px 4px 0;line-height:1.6}
 .toast{position:fixed;z-index:10;left:16px;right:16px;bottom:calc(90px + env(safe-area-inset-bottom));max-width:480px;margin:auto;padding:12px 14px;border:1px solid #34756b;background:#103b3b;color:var(--text);border-radius:13px;font-size:12px;display:none;box-shadow:0 10px 30px #0006}
 .toast.show{display:block;animation:fade .18s}.order{background:#0b292d;border:1px solid #20504d;border-radius:15px;padding:14px;margin-bottom:10px}
-.order-top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}.order-title{font-size:13px;font-weight:800}.order-status{font-size:10px;color:var(--green);background:#123f35;padding:5px 8px;border-radius:20px;white-space:nowrap}
+.order-top{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:8px}.order-title{font-size:13px;font-weight:800}.order-status{font-size:10px;color:var(--green);background:#123f35;padding:5px 8px;border-radius:20px;white-space:nowrap}.order-top .order-heading{display:flex;align-items:center;gap:8px;min-width:0}.order-copy{flex:0 0 auto;border:1px solid #28665d;background:#0d302d;color:#a8e8d7;border-radius:9px;padding:6px 8px;font-size:10px;font-weight:750}.order-copy:active{transform:scale(.96)}.order-copy:focus-visible{outline:2px solid var(--green);outline-offset:3px}
 .order-details{display:grid;grid-template-columns:1fr 1fr;gap:8px}.order-details div{font-size:11px;color:var(--muted)}.order-details b{display:block;color:var(--text);font-size:12px;margin-top:3px;overflow-wrap:anywhere}
 .requisite{background:#0b292d;border:1px solid #20504d;border-radius:14px;padding:13px;margin:10px 0}
 .requisite strong{font-size:13px}.requisite p{margin:5px 0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
@@ -710,8 +710,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     if (!items.length) { const empty=document.createElement('div'); empty.className='panel empty'; empty.innerHTML='<div class="big">↗</div><h2>Пока заявок нет</h2><p class="muted">Создайте заявку на обмен — она появится здесь.</p>'; ordersList.appendChild(empty); return; }
     items.forEach(order => {
       const card=document.createElement('article'); card.className='order'; const top=document.createElement('div'); top.className='order-top';
-      const title=document.createElement('div'); title.className='order-title'; title.textContent=order.direction==='buy'?'Покупка USDT':'Продажа USDT';
-      const status=document.createElement('span'); status.className='order-status'; status.textContent=statusLabel(order.status); top.append(title,status); card.appendChild(top);
+      const heading=document.createElement('div');heading.className='order-heading';
+      const title=document.createElement('div'); title.className='order-title'; title.textContent=order.direction==='buy'?'Покупка USDT':'Продажа USDT';heading.appendChild(title);
+      const status=document.createElement('span'); status.className='order-status'; status.textContent=statusLabel(order.status);
+      const copy=document.createElement('button');copy.type='button';copy.className='order-copy';copy.textContent='Копировать №';copy.disabled=!order.id;copy.setAttribute('aria-label','Скопировать полный номер заявки');
+      copy.addEventListener('click',async()=>{const id=String(order.id||'');if(!id)return;try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(id);}else{const field=document.createElement('textarea');field.value=id;field.style.position='fixed';field.style.opacity='0';document.body.appendChild(field);field.select();const copied=document.execCommand('copy');field.remove();if(!copied)throw new Error('clipboard unavailable');}showToast('Полный номер заявки скопирован.');}catch(error){showToast('Не удалось скопировать номер заявки.');}});
+      top.append(heading,status,copy); card.appendChild(top);
       const details=document.createElement('div'); details.className='order-details';
       [['Номер заявки',String(order.id||'').slice(0,8)],['Вы отдаёте',fmt(order.amount)+(order.direction==='buy'?' RUB':' USDT')],['Расчёт',fmt(order.result)+(order.direction==='buy'?' USDT':' RUB')],['Курс','1 USDT = '+order.rate+' RUB'],['Дата',order.createdAt?new Date(order.createdAt).toLocaleString('ru-RU'):'—']].forEach(([label,value])=>{const cell=document.createElement('div');const name=document.createElement('span');name.textContent=label;const val=document.createElement('b');val.textContent=value;cell.append(name,val);details.appendChild(cell);});
       card.appendChild(details);
