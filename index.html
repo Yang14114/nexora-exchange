@@ -336,7 +336,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 <button data-page="exchangePage" type="button"><span class="ico">⇄</span><span>Обмен</span></button>
 <button data-page="ordersPage" type="button"><span class="ico">▤</span><span>Заявки</span></button>
 <button data-page="requisitesPage" type="button"><span class="ico">▣</span><span>Реквизиты</span></button>
-<button data-page="activityPage" type="button"><span class="ico">◷</span><span>История</span></button>\n<button data-page="profilePage" type="button"><span class="ico">◉</span><span>Профиль</span></button>
+<button data-page="activityPage" type="button"><span class="ico">◷</span><span>История</span></button>
+<button data-page="profilePage" type="button"><span class="ico">◉</span><span>Профиль</span></button>
 </div></nav>
 <div class="toast" id="toast" role="status"></div>
 
@@ -382,7 +383,8 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     window.scrollTo({top:0,behavior:'smooth'});
     if(page==='ordersPage')loadOrders();
     if(page==='requisitesPage')loadRequisites();
-    if(page==='profilePage')loadBalance();\n    if(page==='activityPage')loadActivity();
+    if(page==='profilePage')loadBalance();
+    if(page==='activityPage')loadActivity();
   }
   function renderRates() {
     document.querySelectorAll('.rate strong.buy').forEach(node => node.textContent = fmt(RATE_BUY)+' ₽');
@@ -645,7 +647,10 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   document.getElementById('buyTab').addEventListener('click',()=>setMode('buy'));
   document.getElementById('sellTab').addEventListener('click',()=>setMode('sell'));
   amount.addEventListener('input',calculate);mainBtn.addEventListener('click',createOrder);
-  document.getElementById('refreshOrders').addEventListener('click',loadOrders);\n  document.getElementById('refreshActivity').addEventListener('click',loadActivity);\n  document.querySelectorAll('[data-activity-filter]').forEach(button=>button.addEventListener('click',()=>{activityFilter=button.dataset.activityFilter;document.querySelectorAll('[data-activity-filter]').forEach(b=>b.classList.toggle('active',b===button));renderActivity();}));\n  document.querySelectorAll('[data-go-page]').forEach(button=>button.addEventListener('click',()=>setPage(button.dataset.goPage)));
+  document.getElementById('refreshOrders').addEventListener('click',loadOrders);
+  document.getElementById('refreshActivity').addEventListener('click',loadActivity);
+  document.querySelectorAll('[data-activity-filter]').forEach(button=>button.addEventListener('click',()=>{activityFilter=button.dataset.activityFilter;document.querySelectorAll('[data-activity-filter]').forEach(b=>b.classList.toggle('active',b===button));renderActivity();}));
+  document.querySelectorAll('[data-go-page]').forEach(button=>button.addEventListener('click',()=>setPage(button.dataset.goPage)));
   document.getElementById('refreshRequisites').addEventListener('click',loadRequisites);
   document.getElementById('requisiteForm').addEventListener('submit',addRequisite);
   document.getElementById('refreshBalance').addEventListener('click',loadBalance);
