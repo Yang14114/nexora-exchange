@@ -145,6 +145,37 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
 .activity-link{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 0;border:0;border-bottom:1px solid #20504d;background:transparent;color:var(--text);font-size:12px;text-align:left}
 .activity-link:last-child{border-bottom:0}
 @media(max-width:370px){.nav button{font-size:9px}.nav button .ico{font-size:17px}.activity-total{font-size:24px}}
+
+/* Admin operations workspace */
+.admin-workspace{display:grid;gap:12px;margin-top:12px}
+.admin-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.admin-toolbar h2{margin:0}
+.admin-badge{font-size:10px;color:#8ee8cb;background:#123d35;border:1px solid #28665d;border-radius:20px;padding:6px 9px}
+.admin-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-kpi{padding:13px;border:1px solid #20504d;border-radius:15px;background:#081f23}
+.admin-kpi small{display:block;color:var(--muted);font-size:10px;margin-bottom:8px}
+.admin-kpi strong{font-size:19px;letter-spacing:-.3px}
+.admin-kpi em{display:block;font-style:normal;color:#7eaaa3;font-size:9px;margin-top:5px}
+.admin-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:8px;height:130px;padding:12px 3px 0}
+.admin-chart-day{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.admin-chart-bar{width:100%;max-width:22px;min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#65f5c2,#1a8b76);box-shadow:0 0 14px #55f5c022}
+.admin-chart-day small{font-size:9px;color:var(--muted)}
+.admin-chart-day b{font-size:8px;color:#b9e8d9;font-weight:650}
+.admin-list{display:grid;gap:8px;margin-top:10px}
+.admin-row{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #1c4a46;border-radius:13px;background:#092328}
+.admin-row-icon{width:34px;height:34px;flex:0 0 34px;border-radius:11px;display:grid;place-items:center;background:#123d36;color:var(--green);font-size:15px}
+.admin-row-main{flex:1;min-width:0}
+.admin-row-main strong{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-row-main small{display:block;font-size:9px;color:var(--muted);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-row-side{text-align:right;white-space:nowrap}
+.admin-row-side b{display:block;font-size:11px}
+.admin-row-side small{display:block;font-size:9px;color:var(--muted);margin-top:4px}
+.admin-empty{padding:17px;text-align:center;color:var(--muted);font-size:11px;border:1px dashed #28605a;border-radius:12px}
+.admin-section-title{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:13px;font-weight:800}
+.admin-section-title span{font-size:10px;color:var(--muted);font-weight:500}
+.admin-status{display:inline-block;padding:4px 7px;border-radius:20px;background:#123d35;color:#9cf3ce;font-size:9px}
+.admin-status.pending{background:#463b1b;color:#f5d58b}
+.admin-status.rejected{background:#48252b;color:#ffaaaa}
 </style>
 </head>
 <body>
@@ -279,7 +310,33 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     <div class="profile-row"><span>Объём продаж</span><b id="statSellVolume">—</b></div>
     <button class="secondary" id="refreshAdminStats" type="button">Обновить статистику</button><p class="muted" id="adminStatsUpdated"></p>
   </div>
-  <div class="panel" id="referralPanel">
+
+  <div class="panel" id="adminOpsPanel" style="display:none">
+    <div class="admin-toolbar"><div><h2>Операционный центр</h2><p class="muted" style="margin:5px 0 0">Мониторинг заявок, платежей и оборота.</p></div><span class="admin-badge">ADMIN</span></div>
+    <div class="admin-workspace">
+      <div class="admin-kpis">
+        <div class="admin-kpi"><small>Ожидают обработки</small><strong id="opsPendingOrders">—</strong><em>заявки клиентов</em></div>
+        <div class="admin-kpi"><small>Ожидают оплаты</small><strong id="opsPendingDeposits">—</strong><em>счета Crypto Pay</em></div>
+        <div class="admin-kpi"><small>Пополнено через Crypto Pay</small><strong id="opsDepositVolume">—</strong><em>USDT всего</em></div>
+        <div class="admin-kpi"><small>Реферальные регистрации</small><strong id="opsReferrals">—</strong><em>приглашённые клиенты</em></div>
+      </div>
+      <div>
+        <div class="admin-section-title">Динамика заявок за 7 дней <span>по дате создания</span></div>
+        <div class="admin-chart" id="adminOrdersChart" aria-label="График количества заявок за семь дней"></div>
+      </div>
+      <div>
+        <div class="admin-section-title">Последние заявки <span id="adminRecentOrdersCount"></span></div>
+        <div class="admin-list" id="adminRecentOrders"><div class="admin-empty">Загрузка заявок…</div></div>
+      </div>
+      <div>
+        <div class="admin-section-title">Последние пополнения <span>Crypto Pay</span></div>
+        <div class="admin-list" id="adminRecentDeposits"><div class="admin-empty">Загрузка платежей…</div></div>
+      </div>
+    </div>
+    <button class="secondary" id="refreshAdminOverview" type="button">↻ Обновить операционный центр</button>
+    <p class="muted" id="adminOverviewUpdated" style="margin:10px 1px 0"></p>
+  </div>
+\n  <div class="panel" id="referralPanel">
     <h2>🎁 Пригласить друга</h2><p class="muted">Персональная ссылка и счётчик регистраций. Денежные бонусы пока не начисляются автоматически.</p>
     <div class="inputbox"><input id="referralLink" type="text" readonly value="Загрузка ссылки…"></div>
     <div class="balance-grid"><div class="balance-box"><small>Приглашено пользователей</small><strong id="referralCount">—</strong></div></div>
@@ -596,7 +653,64 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
     }catch(error){/* admin-only endpoint */}
   }
 
-  let activityFilter='all', activityItems=[];
+
+  function adminNode(tag,className,text){
+    const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=String(text);return node;
+  }
+  function adminStatusLabel(status){
+    return ({new:'Новая',processing:'В обработке',awaiting_payment:'Ожидает оплаты',completed:'Выполнена',rejected:'Отклонена',paid:'Оплачено',pending:'Ожидает оплаты',expired:'Истёк'})[status]||status||'—';
+  }
+  async function loadAdminOverview(){
+    if(!getInitData())return;
+    const panel=document.getElementById('adminOpsPanel');
+    try{
+      const data=await api('/api/admin/overview');
+      panel.style.display='block';
+      document.getElementById('opsPendingOrders').textContent=fmt(data.pendingOrders);
+      document.getElementById('opsPendingDeposits').textContent=fmt(data.pendingDeposits);
+      document.getElementById('opsDepositVolume').textContent=fmt(data.paidDepositVolume)+' USDT';
+      document.getElementById('opsReferrals').textContent=fmt(data.referralCount);
+      document.getElementById('adminRecentOrdersCount').textContent=fmt(data.recentOrders.length)+' последних';
+      const chart=document.getElementById('adminOrdersChart');chart.replaceChildren();
+      const max=Math.max(1,...data.dailyOrders.map(day=>day.count));
+      data.dailyOrders.forEach(day=>{
+        const col=adminNode('div','admin-chart-day');
+        col.appendChild(adminNode('b','',day.count));
+        const bar=adminNode('div','admin-chart-bar');bar.style.height=Math.max(3,day.count/max*78)+'px';bar.title=day.count+' заявок';col.appendChild(bar);
+        col.appendChild(adminNode('small','',day.label));chart.appendChild(col);
+      });
+      const orderList=document.getElementById('adminRecentOrders');orderList.replaceChildren();
+      if(!data.recentOrders.length)orderList.appendChild(adminNode('div','admin-empty','Заявок пока нет.'));
+      data.recentOrders.forEach(order=>{
+        const row=adminNode('div','admin-row');
+        row.appendChild(adminNode('div','admin-row-icon',order.direction==='buy'?'↓':'↑'));
+        const main=adminNode('div','admin-row-main');
+        main.appendChild(adminNode('strong','',(order.direction==='buy'?'Покупка':'Продажа')+' · '+adminStatusLabel(order.status)));
+        main.appendChild(adminNode('small','',(order.username?'@'+order.username:'Клиент '+String(order.userId).slice(-5))+' · '+new Date(order.createdAt).toLocaleString('ru-RU')));
+        const side=adminNode('div','admin-row-side');
+        side.appendChild(adminNode('b','',fmt(order.amount)+(order.direction==='buy'?' RUB':' USDT')));
+        side.appendChild(adminNode('small','',fmt(order.result)+(order.direction==='buy'?' USDT':' RUB')));
+        row.append(main,side);orderList.appendChild(row);
+      });
+      const depList=document.getElementById('adminRecentDeposits');depList.replaceChildren();
+      if(!data.recentDeposits.length)depList.appendChild(adminNode('div','admin-empty','Пополнений пока нет.'));
+      data.recentDeposits.forEach(dep=>{
+        const row=adminNode('div','admin-row');
+        row.appendChild(adminNode('div','admin-row-icon','₮'));
+        const main=adminNode('div','admin-row-main');
+        main.appendChild(adminNode('strong','',fmt(dep.amount)+' USDT · '+adminStatusLabel(dep.status)));
+        main.appendChild(adminNode('small','', 'Клиент '+String(dep.userId).slice(-5)+' · '+new Date(dep.createdAt).toLocaleString('ru-RU')));
+        const side=adminNode('div','admin-row-side');
+        const status=adminNode('span','admin-status'+(dep.status==='pending'?' pending':dep.status==='rejected'?' rejected':''),adminStatusLabel(dep.status));
+        side.appendChild(status);row.append(main,side);depList.appendChild(row);
+      });
+      document.getElementById('adminOverviewUpdated').textContent='Обновлено: '+new Date(data.updatedAt).toLocaleString('ru-RU');
+    }catch(error){
+      if(error.status===403)return;
+      panel.style.display='block';document.getElementById('adminOverviewUpdated').textContent='Не удалось обновить данные: '+error.message;
+    }
+  }
+\n  let activityFilter='all', activityItems=[];
   function renderActivity(){
     const list=document.getElementById('activityList');list.replaceChildren();
     const filtered=activityItems.filter(item=>activityFilter==='all'||item.kind===activityFilter);
@@ -668,7 +782,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   const starfield=document.getElementById("starfield");
   if(starfield){for(let i=0;i<34;i++){const star=document.createElement("i");star.style.left=(Math.random()*100)+"%";star.style.animationDuration=(5+Math.random()*8)+"s";star.style.animationDelay=(-Math.random()*13)+"s";star.style.opacity=(.35+Math.random()*.6).toFixed(2);star.style.transform="scale("+(0.7+Math.random()*1.5).toFixed(2)+")";starfield.appendChild(star);}}
   document.getElementById('saveAdminRates').addEventListener('click',saveAdminRates);
-  document.getElementById('refreshAdminStats').addEventListener('click',loadAdminStats);
+  document.getElementById('refreshAdminStats').addEventListener('click',()=>{loadAdminStats();loadAdminOverview();});\n  document.getElementById('refreshAdminOverview').addEventListener('click',loadAdminOverview);
   document.getElementById('copyReferral').addEventListener('click',async()=>{
     const link=document.getElementById('referralLink').value;
     if(!link||!link.startsWith('https://'))return showToast('Ссылка ещё не загружена.');
@@ -677,7 +791,7 @@ h1{font-size:27px;line-height:1.15;margin:0 0 8px;letter-spacing:-.7px}
   });
   renderRates();
   loadServiceStatus();
-  loadRates().then(()=>loadAdminStats());
+  loadRates().then(()=>{loadAdminStats();loadAdminOverview();});
   if(getInitData()){loadBalance();loadReferral();}
 })();
 </script>
