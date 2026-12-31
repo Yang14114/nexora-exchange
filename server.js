@@ -887,6 +887,33 @@ app.post("/api/admin/client/:userId", (req, res) => {
   });
 });
 
+
+app.post("/api/admin/orders/:id/status", async (req, res) => {
+  const user = getUser(req);
+  if (!user || String(user.id) !== String(ADMIN_CHAT_ID)) {
+    return res.status(403).json({ error: "Нет доступа." });
+  }
+  const status = String(req.body.status || "");
+  if (!["processing", "completed", "rejected"].includes(status)) {
+    return res.status(400).json({ error: "Недопустимый статус заявки." });
+  }
+  const order = findOrder(String(req.params.id || ""));
+  if (!order) return res.status(404).json({ error: "Заявка не найдена." });
+  if (["completed", "rejected"].includes(order.status)) {
+    return res.status(409).json({ error: "Заявка уже завершена." });
+  }
+  if (order.status === status) {
+    return res.status(409).json({ error: "Заявка уже находится в этом статусе." });
+  }
+  try {
+    await setOrderStatus(order, status, order.adminMessageId || null);
+    return res.json({ success: true, orderId: order.id, status: order.status, updatedAt: order.updatedAt });
+  } catch (error) {
+    console.error("Admin order status error:", error);
+    return res.status(409).json({ error: error.message || "Не удалось изменить статус заявки." });
+  }
+});
+
 // Referral overview. Registration tracking is enabled; monetary rewards are not.
 app.post("/api/my-referrals", (req, res) => {
   const user = getUser(req);
