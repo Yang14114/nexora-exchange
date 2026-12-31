@@ -862,12 +862,21 @@ app.post("/api/admin/client/:userId", (req, res) => {
   const userId = String(req.params.userId || "");
   if (!/^\d{1,24}$/.test(userId)) return res.status(400).json({ error: "Некорректный ID клиента." });
   const clientOrders = orders.filter(order => String(order.userId) === userId);
+  const clientDeposits = deposits.filter(item => String(item.userId) === userId);
+  const clientLedger = ledger.filter(item => String(item.userId) === userId);
   const lastOrder = clientOrders.slice().sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))[0];
+  const activityDates = [...clientOrders, ...clientDeposits, ...clientLedger].map(item => new Date(item.createdAt || 0).getTime()).filter(Number.isFinite);
+  const completedOrders = clientOrders.filter(order => order.status === "completed");
   const client = {
     userId,
     name: String(lastOrder?.name || "").slice(0, 60),
     username: String(lastOrder?.username || "").slice(0, 32),
     orderCount: clientOrders.length,
+    completedOrders: completedOrders.length,
+    completedBuys: completedOrders.filter(order => order.direction === "buy").length,
+    completedSells: completedOrders.filter(order => order.direction === "sell").length,
+    paidDepositTotal: Number(clientDeposits.filter(item => item.status === "paid").reduce((sum, item) => sum + Number(item.amount || 0), 0).toFixed(6)),
+    lastActivity: activityDates.length ? new Date(Math.max(...activityDates)).toISOString() : null,
     usdt: Number(balances[userId]?.USDT || 0),
     rub: Number(balances[userId]?.RUB || 0)
   };
